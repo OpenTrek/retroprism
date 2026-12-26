@@ -7,8 +7,8 @@
 namespace retro {
 Mods::Mods() : root(std::getenv("DW_MODS") ? std::getenv("DW_MODS") : ""),
                inventory(std::getenv("DW_INVENTORY") != nullptr) {}
-bool Mods::replace(std::vector<uint32_t> &pixels, int &w, int &h) {
-    if (root.empty() && !inventory) return false;
+bool Mods::replace(std::vector<uint32_t> &pixels, int &w, int &h, std::string *sourceKey) {
+    if (root.empty() && !inventory && !sourceKey) return false;
     unsigned char digest[SHA256_DIGEST_LENGTH];
     if (!SHA256(reinterpret_cast<const unsigned char *>(pixels.data()),pixels.size()*4,digest))
         return false;
@@ -18,6 +18,7 @@ bool Mods::replace(std::vector<uint32_t> &pixels, int &w, int &h) {
         key+=hex[c>>4];
         key+=hex[c&15];
     }
+    if(sourceKey)*sourceKey=key;
     if (inventory && seen.insert(key).second) std::fprintf(stderr,"TEXTURE %s\n",key.c_str());
     if (root.empty()) return false;
     const auto path=std::filesystem::path(root)/"textures"/(key+".png");

@@ -142,8 +142,28 @@ vec3 surface(vec3 rgb,vec3 albedo){
     }
     return rgb;
 }
+// Catmull-Rom reconstruction for magnification. Blend back to hardware
+// trilinear filtering near one texel per pixel to avoid distant shimmer.
+vec4 weights(float t){
+    return vec4(-.5*t+t*t-.5*t*t*t,1.-2.5*t*t+1.5*t*t*t,
+                .5*t+2.*t*t-1.5*t*t*t,-.5*t*t+.5*t*t*t);
+}
+vec4 sampleColor(){
+    vec4 base=texture(image,coord);
+    if((effects&128)==0)return base;
+    vec2 size=vec2(textureSize(image,0));
+    vec2 p=coord*size-.5;
+    float footprint=max(length(dFdx(p)),length(dFdy(p)));
+    if(footprint>=1.)return base;
+    vec4 x=weights(fract(p.x)),y=weights(fract(p.y)),sum=vec4(0);
+    for(int j=0;j<4;++j)for(int i=0;i<4;++i){
+        vec2 uv=(floor(p)+vec2(i,j)-.5)/size;
+        sum+=x[i]*y[j]*textureLod(image,uv,0.);
+    }
+    return mix(clamp(sum,0.,1.),base,smoothstep(.5,1.,footprint));
+}
 void main(){
-    vec4 t = textured ? texture(image, coord) : vec4(1);
+    vec4 t = textured ? sampleColor() : vec4(1);
     if(t.a == 0) discard;
     if ((effects & 2) != 0 && t.a < .5) discard;
     if ((effects & 1) != 0 && textured) {
@@ -206,12 +226,13 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
                     flags & Premultiplied ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
     } else glDisable(GL_BLEND);
     glUniform1i(additive,(flags & (Add|AlphaAdd))!=0);
-    glUniform1i(effects,(flags & Material) / Detail);
+    glUniform1i(effects,(flags & Material) / Detail | (flags & Cubic ? 128 : 0));
     glUniform1i(textured, texture != 0);
     if (texture) {
         glBindTexture(GL_TEXTURE_2D, texture);
-        GLint filter = flags & Linear ? GL_LINEAR : GL_NEAREST;
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+        bool mip=flags & (Cubic|Mipmapped);
+        GLint filter = (mip || (flags & Linear)) ? GL_LINEAR : GL_NEAREST;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mip ? GL_LINEAR_MIPMAP_LINEAR : filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flags & ClampU ? GL_CLAMP_TO_EDGE : GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, flags & ClampV ? GL_CLAMP_TO_EDGE : GL_REPEAT);

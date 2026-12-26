@@ -26,6 +26,10 @@ RetroPrism saves your F1 selection separately for each game and restores it at l
 
 See the [Dominion Wars guide](games/dominion-wars/README.md) for the first mission, graphics settings, audio and custom textures. Support is experimental. Game saves and multiplayer are unavailable.
 
+## Standalone model viewer
+
+Run `./viewer.sh` to inspect 14 worlds and 13 fleet models directly from the installed archive. Use the draggable divider to compare original and filtered textures. [Viewer controls and filter settings](games/dominion-wars/README.md#model-viewer) explain how to apply a planet filter to the game.
+
 ## Development
 
 - [Visual library](src/visual) provides OpenGL rendering, post-processing and texture replacement by content hash.

@@ -30,7 +30,7 @@ The clean build from the BIN and the development build produced identical render
 | Six diagnostic textures, 3.3 | The hull, interface elements and background were distinguishable. The run averaged 58.1 FPS over 360 frames. |
 | Hull only, 4.6 | A yellow 1024 × 1024 PNG replaced the 256 × 256 Sabre texture on both the hull and thumbnail. The run averaged 57.7 FPS over 360 frames. |
 
-All four runs used a hidden window, a dummy audio driver and scripted navigation. The loop limits the frame rate to about 60 FPS. The captures verify resource selection. They do not measure artistic quality or performance in large battles. All four runs recorded the same 130 unique texture keys along this route, excluding the menu and text layer. The [texture inventory](../games/dominion-wars/mission-1-textures.csv) labels the two uses verified individually.
+All four runs used a hidden window, a dummy audio driver and scripted navigation. The loop limits the frame rate to about 60 FPS. The captures verify resource selection. They do not measure artistic quality or performance in large battles. All four runs recorded the same 130 unique texture keys along this route, excluding the menu and text layer. The [texture inventory](../games/dominion-wars/mission-1-textures.csv) also identifies the first mission moon and cloud layer by matching the decoded RGB555 uploads.
 
 ## Component boundaries
 
