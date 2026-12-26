@@ -1,55 +1,128 @@
-# RetroPrism
+<h1 align="center">
+  <img src="docs/images/retroprism.svg" width="100%" alt="RetroPrism">
+</h1>
 
-RetroPrism runs classic Windows games on Linux and lets you change how they look. Each game has a profile under [games/](games/) with its own launcher, setup instructions and optional model viewer. Profiles share the OpenGL renderer and graphics modules.
+<p align="center">
+  <strong>Classic Windows games on Linux with OpenGL.</strong><br>
+  Play at 1080p and preview new lighting, materials and geometry in 3D.
+</p>
 
-## Quick start
+<p align="center">
+  <a href="#play-dominion-wars"><strong>Play</strong></a> &nbsp; ·
+  <a href="#before-and-after">Compare</a> &nbsp; ·
+  <a href="#model-viewer">Viewer</a> &nbsp; ·
+  <a href="#add-a-game"><strong>Add a game</strong></a>
+</p>
 
-From the repository root, list the available profiles and choose one by its directory name.
+[![The Sabre escorts freighters through the Badlands in the first mission, with the HD interface and volumetric nebula enabled](docs/images/first-mission.webp)](docs/images/first-mission.webp)
+
+<p align="center">
+  <em>Star Trek: Deep Space Nine – Dominion Wars</em> &nbsp; · &nbsp; First mission &nbsp; · &nbsp; 1920 × 1080 &nbsp; · &nbsp; OpenGL 4.6
+</p>
+
+**Dominion Wars (USA 1.01)** is the first supported game. Its [adapter](games/dominion-wars/src/) runs the original x86 simulation without Wine or Proton and passes the scene to RetroPrism for rendering. [Help bring another game to Linux.](#add-a-game)
+
+## Play Dominion Wars
+
+You'll need **Linux x86-64 with i386 support**, an X11 display, OpenGL 3.3 or later and **your own USA 1.01 disc image**. Install the [build dependencies](games/dominion-wars/README.md#requirements) first, then replace the example BIN path below.
 
 ```bash
-./launch.sh --list
-./launch.sh --game dominion-wars "/path/to/game.bin"
-./viewer.sh --game dominion-wars
+git clone https://github.com/OpenTrek/retroprism.git
+cd retroprism
+./launch.sh --game dominion-wars --hd-all "/path/to/Dominion Wars.bin"
 ```
 
-With a single profile, `./launch.sh` and `./viewer.sh` select it automatically. With several profiles, use `--game ID` or run the scripts in `games/<id>/` directly. Both shortcuts forward the remaining arguments to the selected script. Use `--` before an argument that would otherwise be a shortcut option.
+The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect for this session.
 
-## Supported games
+| From the project folder | Command |
+| --- | --- |
+| All HD effects | `./launch.sh --hd-all` |
+| Saved settings | `./launch.sh` |
+| 3D model viewer | `./viewer.sh` |
 
-| Profile | Game | Guide |
-| --- | --- | --- |
-| `dominion-wars` | Star Trek: Deep Space Nine – Dominion Wars (USA 1.01) | [Requirements](games/dominion-wars/README.md#requirements) · [Launch](games/dominion-wars/README.md#launch) · [Model viewer](games/dominion-wars/README.md#model-viewer) |
+**First mission** · New Game → Federation Alliance Missions → Fleet Setup → Sabre → Captain → Monique Bilecki → Launch Fleet
 
-Dominion Wars runs the original x86 simulation at 1920 × 1080 with OpenGL 3.3–4.6. Supply your own disc image. The first launch verifies the BIN and builds a private installation under `.local/`. Git ignores this directory. The original disc image stays unchanged. Game saves and multiplayer are unavailable.
+> [!NOTE]
+> We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Saves, multiplayer and video playback are unavailable. [Read the game guide](games/dominion-wars/README.md).
 
-## Graphics controls
+## Before and after
+
+The viewer keeps the camera fixed so you can compare the same details. Select an image for a closer look.
+
+| Original game assets | RetroPrism HD |
+| :---: | :---: |
+| [![Sabre with the original hull and engine textures](docs/images/sabre-original.webp)](docs/images/sabre-original.webp) | [![Sabre with a subdivided hull, bright blue warp grilles and red Bussard collectors](docs/images/sabre-hd.webp)](docs/images/sabre-hd.webp) |
+| Sabre · 392 triangles | [Hull subdivision](games/dominion-wars/README.md#sabre-hull) · 6,272 triangles · [Ship lighting](games/dominion-wars/README.md#sabre-lighting) |
+| [![Earth with the original low resolution surface](docs/images/earth-original.webp)](docs/images/earth-original.webp) | [![Earth with cloud cover, atmospheric scattering and sunlight on the ocean](docs/images/earth-hd.webp)](docs/images/earth-hd.webp) |
+| Earth · Original surface | [Atmosphere, clouds and ocean reflections](games/dominion-wars/README.md#planet-modules) |
+
+RetroPrism builds materials from your disc. These comparisons also use [optional 2K color maps](games/dominion-wars/README.md#hd-materials). The private 2K and 4K packs are excluded from the repository.
+
+## Model viewer
+
+Explore **14 planets and moons, 14 ships and Deep Space Nine** without starting a mission. Press <kbd>Tab</kbd> to switch catalogs, drag to rotate and scroll to zoom. In split view, drag the divider to compare both versions. Press <kbd>A</kbd> for a full view.
+
+| Hull and lighting | Progressive damage |
+| :---: | :---: |
+| [![Sabre in the 3D viewer with hull subdivision and indirect lighting controls](docs/images/hull-viewer.webp)](docs/images/hull-viewer.webp) | [![Multiple glowing impacts on the Sabre in the damage viewer](docs/images/damage-viewer.webp)](docs/images/damage-viewer.webp) |
+| <kbd>J</kbd> Hull geometry · <kbd>I</kbd> Lighting | <kbd>X</kbd> Test impacts · <kbd>Z</kbd> Undo a shot |
+
+- **Ships** · On the Sabre, Defiant, Akira, Hideki or Federation freighter, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
+- **Planets** · Select Earth or Badland Moon and press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
+- **Damage** · In [damage mode](games/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
+
+[All viewer controls](games/dominion-wars/README.md#model-viewer) · [Fleet profiles](games/dominion-wars/README.md#fleet-profiles) · [Combat damage](games/dominion-wars/README.md#combat-damage)
+
+## In-game controls
 
 | Key | Action |
 | --- | --- |
-| F1 | Open or close the 16 graphics modules |
-| ↑ / ↓ and ← / → | Select a module and switch pages |
-| Enter or T | Toggle one module or all modules |
-| F2 or F3 | Toggle full telemetry or the FPS counter |
-| F12 | Quit |
+| <kbd>F1</kbd> | Open the [16 graphics modules](games/dominion-wars/README.md#graphics). Use the arrow keys to select a module or change pages. |
+| <kbd>Enter</kbd> / <kbd>T</kbd> | Toggle the selected module or all modules while the menu is open. |
+| <kbd>F2</kbd> / <kbd>F3</kbd> | Show full telemetry or just the FPS counter. |
+| <kbd>F12</kbd> | Quit the game. |
 
-RetroPrism saves your F1 selection separately for each game and restores it at launch.
+F1 changes are saved per game during a normal launch. With `--hd-all`, changes last only until you quit.
 
-The Dominion Wars adapter tracks [projectile damage per ship](games/dominion-wars/README.md#combat-damage) in battle. Press **X** in the fleet viewer to try [progressive hull damage](games/dominion-wars/README.md#fleet-damage) with individual shots or per-section damage stages.
+<details>
+<summary><strong>See the graphics menu and telemetry in action</strong></summary>
 
-The Dominion Wars viewer lets you preview [planet effects](games/dominion-wars/README.md#planet-modules), [HD materials](games/dominion-wars/README.md#hd-materials), [ship lighting](games/dominion-wars/README.md#sabre-lighting) and [hull geometry](games/dominion-wars/README.md#sabre-hull) before applying them to the game. Sabre, Defiant, Akira, Hideki and the Federation freighter have individual material, lighting and geometry profiles.
+[![Graphics controls on the left and frame times, memory usage and GPU telemetry on the right](docs/images/graphics-menu.webp)](docs/images/graphics-menu.webp)
 
-## Development
+```bash
+DW_STATS=full ./launch.sh --game dominion-wars --hd-all
+```
 
-- [Visual library](src/visual) provides OpenGL rendering, post-processing and texture replacement by content hash.
-- [Adding a game](docs/architecture.md#game-entry-points) describes script discovery, arguments and build registration.
-- [Dominion Wars adapter](games/dominion-wars/src) connects the original 32-bit simulation to the 64-bit graphics and audio processes.
-- [Architecture and tests](docs/architecture.md) describes the compatibility layer, test results and plans for additional games.
+</details>
 
-You can build the graphics library alone without a game disc. Install CMake 3.22+, a C++17 compiler and the development packages for SDL2, OpenGL, libpng and OpenSSL.
+## Add a game
+
+**Which game should we support next?** Start with a 32-bit Windows game that uses DirectDraw or fixed-function Direct3D. Each release needs an adapter, and there are several ways to help.
+
+| I want to… | Start here |
+| --- | --- |
+| **Suggest a game** | [Open a game proposal](https://github.com/OpenTrek/retroprism/issues/new?template=game-proposal.md) with the title, release and a first scene to test. |
+| **Help test a release** | [Find an existing issue](https://github.com/OpenTrek/retroprism/issues) and share your Linux distribution, GPU, driver and steps to reproduce the result. |
+| **Build an adapter** | Follow the [game profile guide](docs/architecture.md#game-entry-points) and use [Dominion Wars](games/dominion-wars/) as a working example. Start by getting the main menu to load reliably. |
+
+Keep disc images, game binaries, extracted textures and private builds out of issues and pull requests.
+
+<details>
+<summary><strong>Developer quick start · No game disc required</strong></summary>
+
+The [shared visual library](src/visual/) builds independently of ARM Engine. Install CMake 3.22+, a C++17 compiler and development packages for SDL2, OpenGL, libpng and OpenSSL.
 
 ```bash
 cmake -S . -B build-visual -DRETROPRISM_DOMINION=OFF
 cmake --build build-visual --target retro_visual
+bash tests/dispatch.sh
+./launch.sh --list
 ```
 
-RetroPrism builds independently of ARM Engine.
+The [launcher](games/dispatch.sh) discovers executable `games/<id>/launch.sh` scripts. A profile can add a `viewer.sh` alongside its launcher. Register compiled adapters in [games/profiles.cmake](games/profiles.cmake).
+
+When only one profile is installed, you can omit `--game dominion-wars`. With multiple profiles, select one using `--game ID`. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
+
+[Architecture](docs/architecture.md) · [Renderer tests](docs/architecture.md#graphics-module-tests) · [Dominion Wars source](games/dominion-wars/src/)
+
+</details>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1400 296" width="1400" height="296" role="img" aria-labelledby="title desc">
+  <title id="title">RetroPrism</title>
+  <desc id="desc">Light passes through a glass prism above a receding wireframe grid and splits into six colored beams.</desc>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#080f23"/><stop offset=".78" stop-color="#112445"/><stop offset="1" stop-color="#09122c"/>
+    </linearGradient>
+    <radialGradient id="sky"><stop stop-color="#13509b" stop-opacity=".8"/><stop offset="1" stop-color="#0a1530" stop-opacity="0"/></radialGradient>
+    <radialGradient id="light"><stop stop-color="#fff"/><stop offset=".17" stop-color="#b4ffff" stop-opacity=".8"/><stop offset="1" stop-color="#4bcaff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" x2=".9" y2="1">
+      <stop stop-color="#4be4ff"/><stop offset=".47" stop-color="#123b79"/><stop offset=".89" stop-color="#111735"/><stop offset="1" stop-color="#4053bd"/>
+    </linearGradient>
+    <linearGradient id="side" x1=".2" x2=".55" y2="1">
+      <stop stop-color="#dbfaff"/><stop offset=".45" stop-color="#5787e9"/><stop offset="1" stop-color="#28265b"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#86dfff" stop-opacity="0"/><stop offset=".58" stop-color="#9af8ff"/><stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".05" y2="1">
+      <stop stop-color="#b6ffff"/><stop offset=".45" stop-color="#5df3f1"/><stop offset="1" stop-color="#33b9eb"/>
+    </linearGradient>
+    <pattern id="stars" width="371" height="203" patternUnits="userSpaceOnUse">
+      <path stroke="#b4dcff" stroke-width="2" opacity=".76" d="M38 26h2m127 29h2m39 116h2m62-100h1m61-33h2M5 155h2m66-71h1m222 100h1"/>
+      <path stroke="#79b4f4" opacity=".63" d="M15 89h2m16 41h1m112 61h2m86-164h2m-33 67h2m165 30h2M96 37h1m35 66h2m121 33h1m-68-4h1M30 186h1m98-172h1m160 17h2"/>
+    </pattern>
+    <path id="star" d="M0 -9L1.4 -1.5 10 0 1.4 1.5 0 9 -1.4 1.5 -10 0 -1.4 -1.5Z" fill="#e5fcff"/>
+    <path id="r" fill-rule="evenodd" d="M0 0H61L74 13V45L60 58H56L78 86H50L28 56H22V86H0ZM22 18V39H49L52 36V21L49 18Z"/>
+  </defs>
+  <rect width="1400" height="296" fill="url(#night)"/>
+  <ellipse cx="1035" cy="182" rx="540" ry="328" fill="url(#sky)"/>
+  <path fill="url(#stars)" d="M0 0H1400V234H0Z"/>
+  <g opacity=".52" stroke="#2865a4" fill="none">
+    <path d="M0 232H1400M0 236H1400M0 243H1400M0 255H1400M0 274H1400M0 295H1400"/>
+    <path d="M46 232L-180 296M122 232L-76 296M198 232L24 296M274 232L122 296M350 232L223 296M426 232L322 296M502 232L425 296M578 232L524 296M654 232L624 296M730 232L724 296M806 232L824 296M882 232L924 296M958 232L1024 296M1034 232L1124 296M1110 232L1224 296M1186 232L1324 296M1262 232L1424 296M1338 232L1524 296"/>
+  </g>
+  <g fill="#effaff" transform="translate(104 91) skewX(-11) scale(1.01 1.08)">
+    <use xlink:href="#r"/>
+    <path transform="translate(85)" d="M0 0H67V18H22V33H62V51H22V68H67V86H0Z"/>
+    <path transform="translate(160)" d="M0 0H74V20H48V86H26V20H0Z"/>
+    <use xlink:href="#r" x="243"/>
+    <path transform="translate(329)" fill-rule="evenodd" d="M14 0H63L77 14V72L63 86H14L0 72V14ZM26 19L22 23V63L26 67H51L55 63V23L51 19Z"/>
+    <g transform="translate(422)" fill="url(#ice)">
+      <path fill-rule="evenodd" d="M0 0H61L74 13V46L61 59H22V86H0ZM22 18V41H49L52 38V21L49 18Z"/>
+      <use xlink:href="#r" x="84"/>
+      <path d="M169 0H191V86H169Z"/>
+      <path transform="translate(203)" d="M13 0H71V18H25L22 21V30L25 33H60L73 46V73L60 86H1V68H48L51 65V54L48 51H13L0 38V13Z"/>
+      <path transform="translate(288)" d="M0 0H24L46 36L68 0H92V86H70V35L48 69H44L22 35V86H0Z"/>
+    </g>
+  </g>
+  <path fill="url(#beam)" d="M873 137L1000 134V140L873 139Z"/>
+  <path fill="url(#glass)" stroke="#8edfff" stroke-width="3" stroke-linejoin="round" d="M941 238L1063 37L1178 238Z"/>
+  <path fill="url(#side)" stroke="#94cfff" stroke-width="2" d="M1063 37L1114 57L1218 212L1178 238Z"/>
+  <path fill="#6388fb" opacity=".22" d="M941 238L1218 212L1178 238Z"/>
+  <path d="M1063 37L1178 238H941Z" stroke="#cefaff" stroke-width="2" fill="none"/>
+  <path d="M1000 137L1124 143L1146 184Z" fill="#affaff" opacity=".22"/>
+  <path d="M1000 137L1124 143" stroke="white" stroke-width="3"/>
+  <g>
+    <path fill="#ff6389" d="M1124 142L1400 13V47L1128 149Z"/>
+    <path fill="#ff9964" d="M1128 149L1400 47V81L1132 156Z"/>
+    <path fill="#ffda79" d="M1132 156L1400 81V115L1136 163Z"/>
+    <path fill="#55f4db" d="M1136 163L1400 115V149L1140 170Z"/>
+    <path fill="#48b6ff" d="M1140 170L1400 149V183L1144 177Z"/>
+    <path fill="#9878ff" d="M1144 177L1400 183V217L1148 184Z"/>
+  </g>
+  <circle cx="1001" cy="137" r="33" fill="url(#light)"/>
+  <circle cx="1126" cy="145" r="30" fill="url(#light)"/>
+  <use xlink:href="#star" x="1001" y="137"/><use xlink:href="#star" x="1126" y="145"/>
+  <use xlink:href="#star" x="1063" y="37"/><use xlink:href="#star" x="803" y="52"/>
+  <use xlink:href="#star" x="259" y="54"/><use xlink:href="#star" x="484" y="214"/>
+</svg>
