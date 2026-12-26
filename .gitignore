@@ -1,0 +1,14 @@
+/.local/
+/build*/
+__pycache__/
+*.log
+*.exe
+*.bin
+*.cue
+*.cab
+*.blt
+*.BLT
+*.mis
+*.bmp
+/games/*/mods/textures/*
+!/games/*/mods/textures/.gitkeep
