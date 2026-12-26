@@ -29,15 +29,16 @@ constexpr Module modulesList[]={
     {gl::HDR,"hdr","HDR y mapeo tonal","Comprime las altas luces para la pantalla."},
     {gl::Light,"dynamic-light","Luz dinámica","Ilumina superficies cerca de destellos."},
     {gl::AO,"ssao","Oclusión · SSAO","Sombrea las uniones y las cavidades."},
-    {gl::Nebula,"nebula","Nebulosa volumétrica","Añade volumen y filamentos al gas."},
-    {gl::Shield,"shields","Escudos","Ondas de energía en impactos estimados."},
-    {gl::Sparks,"particles","Partículas GPU","Chispas en destellos de combate."}
+    {gl::Nebula,"nebula","Badlands HD","Nubes turbulentas y columnas de plasma."},
+    {gl::Shield,"shields","Impactos de escudo HD","Ondas sobre la nave alcanzada. P para probar."},
+    {gl::Sparks,"particles","Partículas GPU","Chispas en destellos de combate."},
+    {Overlay::ClassicHUD,"hud-hd-classic","HUD HD Classic","Panel inferior, radar y rueda de comandos."}
 };
-constexpr unsigned rows=std::size(modulesList),page=8,all=gl::Material|gl::Post;
+constexpr unsigned page=8,graphics=gl::Material|gl::Post;
 static_assert([]{
     unsigned bits=0;
     for(auto m:modulesList)bits|=m.bit;
-    return bits==all;
+    return bits==(graphics|Overlay::ClassicHUD);
 }());
 // Persist stable keys independently of the menu order, language and GL flags.
 namespace fs=std::filesystem;
@@ -162,8 +163,9 @@ struct Overlay::Tile {
     }
 };
 
-Overlay::Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId)
-    :enabled(initial),device(ctx.device),version(ctx.version){
+Overlay::Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId,bool offerHUD)
+    :enabled(initial),device(ctx.device),version(ctx.version),
+     rows(std::size(modulesList)-(offerHUD?0:1)),all(graphics|(offerHUD?ClassicHUD:0u)){
     if(gameId){
         settingsPath=configPath(gameId);
         if(settingsPath.empty())saveState=Failed;
@@ -210,10 +212,14 @@ bool Overlay::handle(const SDL_Event &e){
         fprintf(stderr,"Telemetría %s\n",mode==Full?"completa":mode==Fps?"FPS":"oculta");
     }else if(key==SDLK_DOWN)selected=(selected+1)%rows;
     else if(key==SDLK_UP)selected=(selected+rows-1)%rows;
-    else if(key==SDLK_LEFT||key==SDLK_RIGHT)selected=(selected+page)%rows;
+    else if(key==SDLK_LEFT||key==SDLK_RIGHT){
+        unsigned pages=(rows+page-1)/page;
+        unsigned nextPage=(selected/page+(key==SDLK_RIGHT?1:pages-1))%pages;
+        selected=std::min(rows-1,nextPage*page+selected%page);
+    }
     else if(key==SDLK_t){
-        enabled=enabled==all?0:all;
-        fprintf(stderr,"Módulos %s\n",enabled?"todos":"ninguno");
+        enabled=(enabled&~all)|((enabled&all)==all?0:all);
+        fprintf(stderr,"Módulos %s\n",(enabled&all)?"todos":"ninguno");
     }else if(key==SDLK_p)preview=!preview;
     else if(key==SDLK_RETURN||key==SDLK_KP_ENTER){
         auto &m=modulesList[selected];
@@ -263,10 +269,10 @@ void Overlay::drawMenu(){
     t.clear(gold);
     t.label(24,34,"RETROPRISM    /    GRÁFICOS",15,gold);
     t.label(450,34,"F1",15,gold,true);
-    t.label(24,77,"Módulos 3D",31,white);
+    t.label(24,77,modulesList[selected].bit==ClassicHUD?"Interfaz":"Módulos 3D",31,white);
     unsigned first=selected/page*page;
-    t.label(450,74,first?"02 / 02":"01 / 02",17,muted,true);
-    for(unsigned i=first;i<first+page;++i){
+    t.label(450,74,"0"+std::to_string(first/page+1)+" / 0"+std::to_string((rows+page-1)/page),17,muted,true);
+    for(unsigned i=first;i<std::min(rows,first+page);++i){
         auto &m=modulesList[i];
         int y=101+50*(i-first);
         bool on=enabled&m.bit;
@@ -278,16 +284,20 @@ void Overlay::drawMenu(){
         t.box(400,y+14,42,18,shade,.32);
         t.box(on?425:403,y+17,14,12,shade);
     }
+    if(modulesList[selected].bit==ClassicHUD){
+        t.label(32,194,"Conserva las posiciones y los colores originales.",16,white);
+        t.label(32,228,"Podés alternar el HUD durante la misión.",16,muted);
+    }
     t.label(24,532,modulesList[selected].hint,16,gold);
     t.box(24,550,426,1,muted,.35);
     t.label(24,582,"↑ ↓   Elegir       ← →   Página       Enter   Alternar",15,white);
-    t.label(24,617,enabled==all?"T   Apagar todos":"T   Prender todos",16,cyan);
+    t.label(24,617,(enabled&all)==all?"T   Apagar todos":"T   Prender todos",16,cyan);
     if(enabled&(gl::Light|gl::Shield|gl::Sparks))
         t.label(450,617,preview?"P   Fin de prueba":"P   Probar impacto",16,preview?gold:cyan,true);
     t.label(24,651,"F1 / Esc   Cerrar",15,muted);
     if(saveState!=Idle)
         t.label(184,651,saveState==Saved?"Guardado":"Sin guardar",15,saveState==Saved?cyan:gold);
-    t.label(450,651,std::to_string(__builtin_popcount(enabled))+" / 16 activos",15,muted,true);
+    t.label(450,651,std::to_string(__builtin_popcount(enabled&all))+" / "+std::to_string(rows)+" activos",15,muted,true);
     t.upload();
 }
 void Overlay::drawStats(double submit,unsigned calls,unsigned triangles,int width,int height){

@@ -1,4 +1,5 @@
 #include "hud.hpp"
+#include "classic.hpp"
 #include "type.hpp"
 #include "chart.hpp"
 #include "artwork.hpp"
@@ -101,6 +102,27 @@ int main(){
     invalid=false;
     try{hud::enlargeIcon({2,2,{0}});}catch(const std::runtime_error &){invalid=true;}
     check(invalid,"truncated icon");
+    // Synthetic padded mission sprites exercise the same reconstruction
+    // as the local archive without shipping any of the original artwork.
+    auto build=[](int group,int index,int w,int h,unsigned ink=0xff93c4e0){
+        return hud::classic::rebuild({w,h,std::vector<uint32_t>(w*h,ink)},group,index);
+    };
+    auto sample=[](const catalog::Image &im,int x,int y){return im.pixels.at((3*y+1)*im.w+3*x+1);};
+    auto bezel=build(191,2,256,256);
+    check(bezel.w==768&&bezel.h==768&&!sample(bezel,82,88)&&sample(bezel,4,88)&&
+          !sample(bezel,190,90),"radar aperture, ring or padding");
+    auto slot=build(183,10,128,64);
+    check(sample(slot,6,5)&&!sample(slot,54,26)&&!sample(slot,79,40),"fleet cutout");
+    auto summary=build(181,1,256,128);
+    check(!sample(summary,80,55)&&sample(summary,80,99),"preview and status border");
+    auto weapon=build(189,4,128,64);
+    check(sample(weapon,45,12)&&!sample(weapon,19,25),"weapon bank and live readout");
+    auto top=build(187,64,64,64),bottom=build(187,72,64,64);
+    check(sample(top,3,33)&&!sample(top,3,3)&&sample(bottom,3,3)&&!sample(bottom,3,33),
+          "independent mirrored shield LEDs");
+    auto dim=build(188,5,128,32,0xff132548),bright=build(188,4,128,32);
+    check(dim.pixels!=bright.pixels&&!sample(dim,89,8),"control state and padding");
+    check(build(161,23,32,32).pixels.empty(),"captain portrait overwritten");
     hud::Artwork art;
     auto copy=pixels;
     check(!art.upgrade("unknown",pixels,w,h)&&pixels==copy,"unknown artwork");

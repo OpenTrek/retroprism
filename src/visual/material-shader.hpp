@@ -17,6 +17,7 @@ vec3 mapNormal(vec3 n,vec3 dx,vec3 dy,vec3 sampleN){
     return safeUnit(frame*sampleN);
 }
 vec3 materialLight(vec3 color,vec3 albedo){
+    bool painted=(hdMask&512)!=0;
     bool world=(hdMask&128)!=0;
     bool moon=world&&planetKind==3;
     bool earth=world&&!moon;
@@ -30,7 +31,7 @@ vec3 materialLight(vec3 color,vec3 albedo){
     vec4 surface=texture(hdSurface,coord);
     if((hdMask&2)!=0){
         vec3 mapped=texture(hdNormal,coord).xyz*2.-1.;
-        mapped.xy*=1.35;
+        mapped.xy*=painted?.64:1.35;
         n=mapNormal(n,dx,dy,mapped);
     }
     if((hdMask&32)!=0){
@@ -38,7 +39,7 @@ vec3 materialLight(vec3 color,vec3 albedo){
         vec3 r1=cross(dy,n),r2=cross(n,dx);
         float det=dot(dx,r1);
         vec3 g=sign(det)*(dFdx(surface.a)*r1+dFdy(surface.a)*r2);
-        float scale=1.9*min(length(dx),length(dy));
+        float scale=(painted?.85:1.9)*min(length(dx),length(dy));
         if(abs(det)>1e-18)n=safeUnit(abs(det)*n-g*scale);
     }
     float area=(hdMask&8)!=0?surface.g:0.;
@@ -55,6 +56,10 @@ vec3 materialLight(vec3 color,vec3 albedo){
         // ps2-native GGX visibility with a per-pixel roughness map.
         vec3 h=safeUnit(v+sun);
         float rough=(hdMask&4)!=0?clamp(surface.r,.21,.96):.47;
+        if(painted){
+            area*=.42;
+            rough=max(.51,rough);
+        }
         float a2=rough*rough*rough*rough,nh=clamp(dot(n,h),0.,1.);
         float denom=nh*nh*(a2-1.)+1.;
         float dist=a2/(3.141593*denom*denom);
@@ -73,6 +78,10 @@ vec3 materialLight(vec3 color,vec3 albedo){
     if((hdMask&64)!=0){
         // ARM planetShade night lights use a UV-anchored emission map.
         vec3 glow=texture(hdEmission,coord).rgb*(earth?2.8*(1.-day):moon?1.6-1.32*day:.87);
+        if(painted){
+            vec3 lamps=texture(hdEmission,coord,.5).rgb;
+            glow=lamps.r*vec3(.74,.05,.025)+lamps.g*vec3(.055,.37,.78)+lamps.b*vec3(.40,.34,.23);
+        }
         emission=vec4(glow,1.);
         color+=glow;
     }

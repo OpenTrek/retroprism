@@ -1,4 +1,4 @@
-#include "combat.hpp"
+#include "shields.hpp"
 #include "material.hpp"
 #include "emitters.hpp"
 #include <stdexcept>
@@ -9,6 +9,20 @@ static void check(bool ok){
 int main(){
     static_assert(sizeof(Packet)==36&&sizeof(ImpactEvent)==16&&sizeof(ShipPose)==48);
     using namespace combat;
+    check(shieldAge(10)==0&&shieldAge(21)==0&&shieldAge(1)>1.3f);
+    Shell matrix{};
+    retro::gl::Point shell[768]{};
+    check(!fitShell(matrix,shell,768));
+    auto axis=[&](int i,float x,float y,float z,float u,float v){
+        shell[i]={x,y,z,.5f,0,0,u,v};
+    };
+    axis(0,600,300,.5f,.75f,.5f);axis(1,200,300,.5f,.25f,.5f);
+    axis(2,400,150,.5f,.5f,0);axis(3,400,450,.5f,.5f,1);
+    axis(4,400,300,.25f,.5f,.5f);axis(5,400,300,.75f,0,.5f);
+    std::fill(shell+6,shell+768,shell[0]);
+    check(!fitShell(matrix,shell,6)&&fitShell(matrix,shell,768));
+    check(matrix[0]==1&&matrix[5]==1&&matrix[10]==-1&&matrix[15]==2);
+    shell[4].q=0;check(!fitShell(matrix,shell,768));
     Battle battle;
     auto &a=battle.get(1,15);
     auto &b=battle.get(2,15);
@@ -46,6 +60,16 @@ int main(){
     for(int i=0;i<hd::Count;i++)check(hd::match(hd::keys[i])==i);
     std::vector<uint32_t> image(256*256,0xffffffffu);
     check(hd::emitters(34,1,15,150,image.data())==hd::Lamps{});
+    // White hull edge, isolated porthole and painted Defiant stripe.
+    image[28+60*256]=0xff000000u;
+    check(hd::emitters(34,0,30,60,image.data())==hd::Lamps{});
+    image[32+60*256]=0xff000000u;
+    check(hd::emitters(34,0,30,60,image.data())[2]>0);
+    check(hd::emitters(34,1,30,60,image.data())==hd::Lamps{});
+    image[181+78*256]=0xff0000ffu;
+    check(hd::emitters(32,1,181,78,image.data())==hd::Lamps{});
+    image[154+182*256]=0xffffbc00u;
+    check(hd::emitters(32,1,154,182,image.data())[1]>0);
     image[200+10*256]=0xff0000ffu;
     check(hd::emitters(34,0,200,10,image.data())[0]==255);
     check(!hd::emitters(34,1,200,10,image.data())[0]);

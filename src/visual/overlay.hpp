@@ -26,10 +26,15 @@ class Overlay {
     Sensors machine;
     std::string device;
     int version;
+    unsigned rows,all;
     void drawMenu();
     void drawStats(double submit,unsigned calls,unsigned triangles,int width,int height);
 public:
-    explicit Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId=nullptr);
+    // Optional adapter module. Never forward this bit to a shader.
+    static constexpr unsigned ClassicHUD=1u<<31;
+    bool classicHUD()const{return enabled&all&ClassicHUD;}
+    void appliedHUD(){applied|=enabled&all&ClassicHUD;}
+    explicit Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId=nullptr,bool offerHUD=false);
     ~Overlay();
     bool handle(const SDL_Event &event);
     unsigned post() const {return enabled & gl::Post;}

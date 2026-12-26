@@ -77,7 +77,7 @@ Explore **14 planets and moons, 14 ships and Deep Space Nine** without starting 
 
 | Key | Action |
 | --- | --- |
-| <kbd>F1</kbd> | Open the [16 graphics modules](games/dominion-wars/README.md#graphics). Use the arrow keys to select a module or change pages. |
+| <kbd>F1</kbd> | Open the [graphics and HUD modules](games/dominion-wars/README.md#graphics). Use the arrow keys to select a module or change pages. |
 | <kbd>Enter</kbd> / <kbd>T</kbd> | Toggle the selected module or all modules while the menu is open. |
 | <kbd>F2</kbd> / <kbd>F3</kbd> | Show full telemetry or just the FPS counter. |
 | <kbd>F12</kbd> | Quit the game. |

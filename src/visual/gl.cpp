@@ -302,6 +302,7 @@ uniform float gasTime;
 // The adapter supplies the original gas density as a material. Evaluate
 // short, anisotropic noise layers in texture space to preserve parallax.
 vec3 shadeGas(vec3 base){
+    if(gasMode==5)return base*.25; // foreground wisps over the plasma pass
     vec2 p=coord*vec2(8.,17.);
     float time=gasTime*.055;
     float seed=float(gasMode)*5.;
@@ -461,7 +462,14 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flags & ClampU ? GL_CLAMP_TO_EDGE : GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, flags & ClampV ? GL_CLAMP_TO_EDGE : GL_REPEAT);
     }
+    const bool smooth=(flags&Lines)&&(flags&SmoothLines);
+    if(smooth){
+        glEnable(GL_LINE_SMOOTH);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,flags&(Add|AlphaAdd)?GL_ONE:GL_ONE_MINUS_SRC_ALPHA);
+    }
     glDrawArrays(patches ? GL_PATCHES : flags & Lines ? GL_LINES : GL_TRIANGLES, first, count);
+    if(smooth)glDisable(GL_LINE_SMOOTH);
 }
 void Canvas::material(const Maps &maps,unsigned mask,bool world,bool viewNormals){
     materialFlags=mask|(world?128:0)|(viewNormals?256:0);
