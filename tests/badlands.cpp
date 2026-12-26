@@ -1,4 +1,5 @@
 #include "badlands.hpp"
+#include "plasma.h"
 #include <stdexcept>
 
 static void check(bool value){
@@ -6,6 +7,23 @@ static void check(bool value){
 }
 
 int main(){
+    // A negative world cell indexes the same texture entry in GLSL.
+    PlasmaColumn column=plasmaColumn(-2,3),wrapped=plasmaColumn(PlasmaGrid-2,3);
+    check(column.x==wrapped.x&&column.z==wrapped.z&&column.seed==wrapped.seed);
+    float phase=column.seed*31;
+    PlasmaPosition center={PlasmaOrigin+PlasmaCell*(-2+column.x+.017f*sinf(phase)),
+                           PlasmaOrigin,PlasmaOrigin+PlasmaCell*(3+column.z+.017f*cosf(phase))};
+    check(plasmaDensity(center)==1);
+    check(plasmaDose(center,center,0)==0&&plasmaDose(center,center,61)==0);
+    check(plasmaDose(center,center,60)==12);
+    auto left=center,right=center,above=center;
+    left.x-=4200;right.x+=4200;above.y+=13000;
+    check(!plasmaDensity(left)&&!plasmaDensity(right)&&!plasmaDensity(above));
+    check(plasmaDose(left,right,42)>0);
+    check(std::abs(plasmaDose(left,right,42)-plasmaDose(right,left,42))<.001f);
+    check(std::abs(plasmaDose(left,right,42)-plasmaDose(left,center,21)-plasmaDose(center,right,21))<.02f);
+    right.x+=PlasmaCell;
+    check(!plasmaDose(left,right,42));
     static_assert(sizeof(WorldCamera)==128);
     badlands::Camera camera;
     WorldCamera source{};

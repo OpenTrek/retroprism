@@ -40,6 +40,8 @@ The launcher checks the BIN and builds a private installation in `.local/`, leav
 | Saved settings | `./launch.sh` |
 | 3D model viewer | `./viewer.sh` |
 
+With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/dominion-wars/README.md#combat-damage). Use `DW_PLASMA_DAMAGE=0 ./launch.sh --hd-all` for a visual-only storm.
+
 **First mission** · New Game → Federation Alliance Missions → Fleet Setup → Sabre → Captain → Monique Bilecki → Launch Fleet
 
 > [!NOTE]
@@ -67,7 +69,7 @@ Explore **14 planets and moons, 14 ships and Deep Space Nine** without starting 
 | [![Sabre in the 3D viewer with hull subdivision and indirect lighting controls](docs/images/hull-viewer.webp)](docs/images/hull-viewer.webp) | [![Multiple glowing impacts on the Sabre in the damage viewer](docs/images/damage-viewer.webp)](docs/images/damage-viewer.webp) |
 | <kbd>J</kbd> Hull geometry · <kbd>I</kbd> Lighting | <kbd>X</kbd> Test impacts · <kbd>Z</kbd> Undo a shot |
 
-- **Ships** · On the Sabre, Defiant, Akira, Hideki or Federation freighter, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
+- **Ships** · On all 14 ships and Deep Space Nine, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
 - **Planets** · Select Earth or Badland Moon and press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
 - **Damage** · In [damage mode](games/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
 

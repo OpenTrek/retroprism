@@ -1,4 +1,5 @@
 #include "material.hpp"
+#include "catalog.hpp"
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -9,6 +10,14 @@ static void check(bool ok){
 }
 
 int main(){
+    for(auto ship:catalog::ships){
+        int first=hd::slotForGroup(ship.group);
+        check(hd::ship(first)&&hd::primary(first)==first);
+        for(int n=0;n<hd::sheets(first);++n){
+            check(hd::primary(first+n)==first&&hd::match(hd::keys[first+n])==first+n);
+        }
+    }
+    check(hd::sheets(hd::Galaxy)==3&&hd::sheets(hd::Galor)==4);
     namespace fs=std::filesystem;
     char dir[]="/tmp/retroprism-material-XXXXXX";
     auto cwd=fs::current_path();

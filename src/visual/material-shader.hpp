@@ -3,6 +3,7 @@ namespace retro::gl {
 constexpr char materialFragment[]=R"(
 uniform sampler2D hdColor,hdNormal,hdSurface,hdEmission;
 uniform int hdMask;
+uniform vec4 shipLights;
 vec3 safeUnit(vec3 a){return a*inversesqrt(max(dot(a,a),1e-20));}
 
 // umk3-3d skinshader: derive tangent and bitangent from UV and position
@@ -77,11 +78,16 @@ vec3 materialLight(vec3 color,vec3 albedo){
     if((hdMask&16)!=0)color*=surface.b;
     if((hdMask&64)!=0){
         // ARM planetShade night lights use a UV-anchored emission map.
-        vec3 glow=texture(hdEmission,coord).rgb*(earth?2.8*(1.-day):moon?1.6-1.32*day:.87);
-        if(painted){
-            vec3 lamps=texture(hdEmission,coord,.5).rgb;
-            glow=lamps.r*vec3(.74,.05,.025)+lamps.g*vec3(.055,.37,.78)+lamps.b*vec3(.40,.34,.23);
-        }
+        vec3 glow;
+        if((hdMask&1024)!=0){
+            // The dedicated lighting pass replaces only enabled channels.
+            // Never add their static glow again under the animated light.
+            vec3 lamps=texture(hdEmission,coord,.5).rgb*(1.-sign(shipLights.xyz));
+            vec3 drive=vec3(.055,.37,.78);
+            if((hdMask&2048)!=0)drive=vec3(.78,.46,.09);
+            if((hdMask&4096)!=0)drive=vec3(.59,.24,.80);
+            glow=lamps.r*vec3(.74,.05,.025)+lamps.g*drive+lamps.b*vec3(.40,.34,.23);
+        }else glow=texture(hdEmission,coord).rgb*(earth?2.8*(1.-day):moon?1.6-1.32*day:.87);
         emission=vec4(glow,1.);
         color+=glow;
     }

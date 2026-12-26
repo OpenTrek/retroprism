@@ -73,4 +73,25 @@ int main(){
     image[200+10*256]=0xff0000ffu;
     check(hd::emitters(34,0,200,10,image.data())[0]==255);
     check(!hd::emitters(34,1,200,10,image.data())[0]);
+    // The Galaxy's white bridge and hull edges are not windows. A small
+    // porthole in the outer rows should light up on the saucer sheet only.
+    std::fill(image.begin(),image.end(),0xff202020u);
+    image[103+104*256]=0xffffffffu;
+    image[183+104*256]=0xffffffffu;
+    image[185+104*256]=0xffffffffu;
+    check(hd::emitters(36,0,103,104,image.data())==hd::Lamps{});
+    check(hd::emitters(36,0,183,104,image.data())==hd::Lamps{});
+    image[185+104*256]=0xff202020u;
+    check(hd::emitters(36,0,183,104,image.data())[2]>0);
+    check(hd::emitters(36,1,183,104,image.data())==hd::Lamps{});
+    check(hd::emitters(64,0,183,104,image.data())==hd::Lamps{});
+    // Red nacelle cap, blue grille, registry stripe and pale violet paint.
+    image[12+88*256]=0xff0000ffu;
+    image[90+88*256]=0xffff4400u;
+    image[140+54*256]=0xff0000ffu;
+    check(hd::emitters(36,1,12,88,image.data())[0]>0);
+    check(hd::emitters(36,1,90,88,image.data())[1]>0);
+    check(hd::emitters(36,1,140,54,image.data())==hd::Lamps{});
+    image[170+112*256]=0xffffa8e0u;
+    check(hd::emitters(45,0,170,112,image.data())==hd::Lamps{});
 }

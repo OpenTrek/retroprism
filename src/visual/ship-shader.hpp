@@ -5,7 +5,6 @@ namespace retro::gl {
 constexpr char shipFragment[]=R"(
 uniform int shipStyle;
 uniform sampler2D shipLamps;
-uniform vec4 shipLights;
 uniform float shipTime;
 layout(location=2) out vec4 selectedLight;
 
@@ -62,7 +61,10 @@ void lightShip(){
         if(shipStyle!=55){
             float axis=shipStyle==34?uv.y:uv.x;
             float pulse=.89+.11*sin(axis*.31-shipTime*3.4);
-            color=(shipStyle==40?vec3(1.38,.83,.17):vec3(.14,.78,1.4))*pulse;
+            color=vec3(.14,.78,1.4);
+            if(shipStyle==39||shipStyle==40)color=vec3(1.38,.83,.17);
+            if(shipStyle==44||shipStyle==45||shipStyle==49)color=vec3(1.11,.48,1.52);
+            color*=pulse;
         }
         radiance+=energy.g*color*grid;
     }
