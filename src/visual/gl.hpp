@@ -64,6 +64,7 @@ class Canvas {
     int frameWidth=0,frameHeight=0;
     int materialFlags=0;
     int textured, usage, effects, additive;
+    int meshLines;
     int hullMode,hullRows,hullCenter,hullTint,hullFactors;
     int impactCount,impactFrame,impactBasis,impactData,impactFx,combatScale;
     int damageMask,damageField,damageTime;
@@ -81,6 +82,7 @@ class Canvas {
     void draw(unsigned first, unsigned count, unsigned texture, unsigned flags);
     void material(const Maps &maps,unsigned mask,bool world,bool viewNormals=false);
     void endMaterial();
+    void meshOverlay(bool enabled);
     void hull(const HullMesh &mesh,const HullPose &pose,const std::array<float,3> &factors,
               unsigned texture,unsigned flags,unsigned first=0,unsigned count=0);
     void impacts(unsigned count,const float *records,const float *basis,float cx,float cy,float radius,unsigned mask,float scale=0);

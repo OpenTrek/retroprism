@@ -159,6 +159,9 @@ uniform vec2 extent;
 out vec2 coord;
 noperspective out vec2 projection;
 noperspective out vec4 tint;
+#ifdef MESH_VIEW
+noperspective out vec3 barycentric;
+#endif
 #ifdef DAMAGE_PREVIEW
 uniform int impactCount;
 uniform vec3 impactFrame;
@@ -168,6 +171,11 @@ out vec3 localImpact;
 #endif
 )")+ (patches?"":hullVertex) + R"(
 void main(){
+#ifdef MESH_VIEW
+    // Both archive parts and refined ranges are unindexed triangle lists.
+    barycentric=vec3(0.);
+    barycentric[gl_VertexID%3]=1.;
+#endif
 #ifndef PATCHES
     if(hullMode!=0){placeHull();localImpact=p.xyz*combatScale;return;}
 #endif
@@ -199,6 +207,10 @@ void main(){
 in vec2 coord;
 noperspective in vec2 projection;
 noperspective in vec4 tint;
+#ifdef MESH_VIEW
+noperspective in vec3 barycentric;
+uniform bool meshLines;
+#endif
 uniform sampler2D image;
 uniform bool textured;
 uniform int effects;
@@ -365,7 +377,20 @@ void main(){
     if(damageMask!=0)shadeDamage();
     if(impactCount>0)shadeImpacts();
 #endif
+#ifdef MESH_VIEW
+    if(meshLines){
+        // Edge distance in pixels. Filled triangles retain depth occlusion.
+        vec3 px=barycentric/max(fwidth(barycentric),vec3(.000001));
+        float line=1.-smoothstep(.10,.78,min(px.x,min(px.y,px.z)));
+        vec3 ink=hullMode!=0?vec3(.36,.97,.94):vec3(1.,.70,.34);
+        result.rgb=mix(result.rgb*.45,ink,.82*line);
+    }
+#endif
 })";
+    if(mode==Mode::Viewer){
+        vertex="#define MESH_VIEW\n"+vertex;
+        fragment="#define MESH_VIEW\n"+fragment;
+    }
     if(!patches){
         vertex="#define DAMAGE_PREVIEW\n"+vertex;
         fragment="#define DAMAGE_PREVIEW\n"+fragment;
@@ -378,6 +403,7 @@ void main(){
     }else shader=ctx.program(vertex.c_str(),fragment.c_str());
     orbitMask=glGetUniformLocation(shader,"orbitMask");
     weatherUnit=glGetUniformLocation(shader,"weather");
+    meshLines=glGetUniformLocation(shader,"meshLines");
     hullMode=glGetUniformLocation(shader,"hullMode");
     hullRows=glGetUniformLocation(shader,"hullRows[0]");
     hullCenter=glGetUniformLocation(shader,"hullCenter");
@@ -470,6 +496,9 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
     }
     glDrawArrays(patches ? GL_PATCHES : flags & Lines ? GL_LINES : GL_TRIANGLES, first, count);
     if(smooth)glDisable(GL_LINE_SMOOTH);
+}
+void Canvas::meshOverlay(bool enabled){
+    glUniform1i(meshLines,enabled);
 }
 void Canvas::material(const Maps &maps,unsigned mask,bool world,bool viewNormals){
     materialFlags=mask|(world?128:0)|(viewNormals?256:0);

@@ -21,7 +21,7 @@ vec3 materialLight(vec3 color,vec3 albedo){
     bool painted=(hdMask&512)!=0;
     bool world=(hdMask&128)!=0;
     bool moon=world&&planetKind==3;
-    bool earth=world&&!moon;
+    bool earth=world&&planetKind==1;
     vec3 pos=vec3(projection*vec2(1.,.5625)-vec2(0.,.145),-1.)/max(gl_FragCoord.w,1e-8);
     vec3 dx=dFdx(pos),dy=dFdy(pos);
     vec3 v=world?vec3(0,0,1):safeUnit(-pos);

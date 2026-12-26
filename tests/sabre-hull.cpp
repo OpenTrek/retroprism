@@ -47,6 +47,27 @@ int main(){
             check(m1.uv[0]!=m2.uv[0],"preserve UV seam");
         }
     }
+    // The four shared edges of this shallow pyramid bend identically
+    // when an archive stores the same hull in different coordinate units.
+    auto pyramid=[&](float scale){
+        auto shape=model;
+        V corners[]={{-1,-1,0},{-1,1,0},{1,1,0},{1,-1,0}};
+        shape.parts.clear();
+        for(int i=0;i<4;++i){
+            shape.parts.push_back({0,{{0,0,.35f},corners[i],corners[(i+1)%4]}});
+            for(auto &v:shape.parts.back().triangles){
+                v.x*=scale;v.y*=scale;v.z*=scale;
+            }
+        }
+        return hull::build(shape,2);
+    };
+    auto small=pyramid(1),large=pyramid(5000);
+    check(small.size()==192&&large.size()==small.size(),"subdivided fan");
+    check(std::abs(small[1].position[2]-.2625f)>.001f,"curved spoke");
+    for(size_t i=0;i<small.size();++i)for(int axis=0;axis<3;axis++){
+        check(std::abs(small[i].position[axis]-large[i].position[axis]/5000)<1e-5f,"scale independent bend");
+        check(std::abs(small[i].normal[axis]-large[i].normal[axis])<1e-5f,"scale independent normals");
+    }
     hull::Alignment alignment(model);
     std::vector<retro::gl::Point> points;
     for(int i:{1,0})for(auto &v:model.parts[i].triangles){

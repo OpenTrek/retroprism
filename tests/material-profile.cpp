@@ -10,6 +10,12 @@ static void check(bool ok){
 }
 
 int main(){
+    for(auto world:catalog::worlds){
+        int slot=hd::slotForGroup(world.group);
+        check(slot>=0&&!hd::ship(slot)&&hd::sheets(slot)==1);
+        check(hd::match(hd::keys[slot])==slot&&planet::group(hd::keys[slot])==world.group);
+    }
+    check(hd::match(planet::keyForGroup(126))==-1);
     for(auto ship:catalog::ships){
         int first=hd::slotForGroup(ship.group);
         check(hd::ship(first)&&hd::primary(first)==first);
@@ -48,10 +54,15 @@ int main(){
     addSheet(hd::DefiantA);
     addSheet(hd::Hideki);
     addSheet(hd::Moon);
+    addSheet(hd::Luna);
+    addSheet(hd::Bajor);
+    std::ofstream("material-bajor.conf")<<"color4k 1\nnormal 1\n";
     std::ofstream("material-badland-moon.conf")<<"diffuse 1\n";
     hd::Library game(1920,1080);
     check(game.pack[hd::Sabre].mask==(hd::scaled|3u));
     check(game.pack[hd::Moon].mask==1);
+    check(game.pack[hd::Luna].mask==(hd::scaled|1u));
+    check(game.pack[hd::Bajor].mask==(hd::scaled|3u));
     check(!game.pack[hd::Defiant].mask&&!game.pack[hd::DefiantA].mask);
     check(!game.pack[hd::Hideki].mask&&!game.pack[hd::HidekiPanels].mask);
     addSheet(hd::HidekiPanels);
@@ -61,7 +72,9 @@ int main(){
     check(!fs::exists("material-hideki.conf"));
     hd::Library large(3840,2160);
     check(large.pack[hd::Sabre].mask==(hd::fourK|3u)&&!large.pack[hd::Hideki].mask);
-    for(int slot:{hd::Sabre,hd::Defiant,hd::DefiantA,hd::Hideki,hd::HidekiPanels,hd::Moon}){
+    check(large.pack[hd::Bajor].mask==(hd::fourK|3u)&&!large.pack[hd::Luna].mask);
+    fs::remove("material-bajor.conf");
+    for(int slot:{hd::Luna,hd::Bajor,hd::Sabre,hd::Defiant,hd::DefiantA,hd::Hideki,hd::HidekiPanels,hd::Moon}){
         fs::remove(fs::path(hd::names[slot])/"diffuse-2k.png");
         fs::remove(hd::names[slot]);
     }
