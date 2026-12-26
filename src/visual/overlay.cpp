@@ -6,28 +6,32 @@
 #include <cstdio>
 #include <cstring>
 #include <numeric>
+#include <filesystem>
+#include <fstream>
+#include <cstdlib>
+#include <unistd.h>
 #include <stdexcept>
 
 namespace retro {
 namespace {
-struct Module {unsigned bit;const char *name,*hint;};
+struct Module {unsigned bit;const char *key,*name,*hint;};
 constexpr Module modulesList[]={
-    {gl::Detail,"Detalle de textura","Realza las líneas finas del casco."},
-    {gl::Linear,"Filtro bilineal","Suaviza los píxeles al ampliar una textura."},
-    {gl::Fill,"Luz de relleno","Aclara las caras con poca iluminación."},
-    {gl::Contrast,"Contraste","Separa las sombras de las zonas brillantes."},
-    {gl::Saturation,"Saturación","Intensifica el color de los materiales."},
-    {gl::Metal,"Metal · GGX","Reflejos de luz según el ángulo del casco."},
-    {gl::Normal,"Mapa de normales","Genera relieve a partir de la textura."},
-    {gl::FXAA,"Antialiasing · FXAA","Suaviza los bordes de alto contraste."},
-    {gl::CAS,"Nitidez · CAS","Ajusta el enfoque al contraste local."},
-    {gl::Bloom,"Bloom selectivo","Difunde la luz de motores y disparos."},
-    {gl::HDR,"HDR y mapeo tonal","Comprime las altas luces para la pantalla."},
-    {gl::Light,"Luz dinámica","Ilumina superficies cerca de destellos."},
-    {gl::AO,"Oclusión · SSAO","Sombrea las uniones y las cavidades."},
-    {gl::Nebula,"Nebulosa volumétrica","Integra nubes de gas en el fondo."},
-    {gl::Shield,"Escudos","Ondas de energía en impactos estimados."},
-    {gl::Sparks,"Partículas GPU","Chispas en destellos de combate."}
+    {gl::Detail,"detail","Detalle de textura","Realza las líneas finas del casco."},
+    {gl::Linear,"bilinear","Filtro bilineal","Suaviza los píxeles al ampliar una textura."},
+    {gl::Fill,"fill","Luz de relleno","Aclara las caras con poca iluminación."},
+    {gl::Contrast,"contrast","Contraste","Separa las sombras de las zonas brillantes."},
+    {gl::Saturation,"saturation","Saturación","Intensifica el color de los materiales."},
+    {gl::Metal,"metal","Metal · GGX","Reflejos de luz según el ángulo del casco."},
+    {gl::Normal,"normal-map","Mapa de normales","Genera relieve a partir de la textura."},
+    {gl::FXAA,"fxaa","Antialiasing · FXAA","Suaviza los bordes de alto contraste."},
+    {gl::CAS,"cas","Nitidez · CAS","Ajusta el enfoque al contraste local."},
+    {gl::Bloom,"bloom","Bloom selectivo","Difunde la luz de motores y disparos."},
+    {gl::HDR,"hdr","HDR y mapeo tonal","Comprime las altas luces para la pantalla."},
+    {gl::Light,"dynamic-light","Luz dinámica","Ilumina superficies cerca de destellos."},
+    {gl::AO,"ssao","Oclusión · SSAO","Sombrea las uniones y las cavidades."},
+    {gl::Nebula,"nebula","Nebulosa volumétrica","Integra nubes de gas en el fondo."},
+    {gl::Shield,"shields","Escudos","Ondas de energía en impactos estimados."},
+    {gl::Sparks,"particles","Partículas GPU","Chispas en destellos de combate."}
 };
 constexpr unsigned rows=std::size(modulesList),page=8,all=gl::Material|gl::Post;
 static_assert([]{
@@ -35,6 +39,56 @@ static_assert([]{
     for(auto m:modulesList)bits|=m.bit;
     return bits==all;
 }());
+// Persist stable keys independently of the menu order, language and GL flags.
+namespace fs=std::filesystem;
+std::string configPath(const std::string &game){
+    if(game.empty()||game.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_")!=std::string::npos)
+        return {};
+    fs::path base;
+    if(auto xdg=getenv("XDG_CONFIG_HOME"))base=xdg;
+    if(!base.is_absolute()){
+        auto home=getenv("HOME");
+        if(!home||!fs::path(home).is_absolute())return {};
+        base=fs::path(home)/".config";
+    }
+    return base/"retroprism"/game/"modules.conf";
+}
+unsigned loadModules(const std::string &path){
+    std::ifstream file(path);
+    unsigned mask=0;
+    std::string line;
+    while(std::getline(file,line)){
+        auto eq=line.find('=');
+        if(eq==std::string::npos)continue;
+        for(auto &m:modulesList){
+            if(line.compare(0,eq,m.key)!=0)continue;
+            if(line.substr(eq+1)=="1")mask|=m.bit;
+            if(line.substr(eq+1)=="0")mask&=~m.bit;
+            break;
+        }
+    }
+    return file.bad()?0:mask;
+}
+bool saveModules(const std::string &path,unsigned mask){
+    if(path.empty())return false;
+    std::error_code ec;
+    fs::create_directories(fs::path(path).parent_path(),ec);
+    if(ec)return false;
+    std::string data;
+    for(auto &m:modulesList){
+        data+=m.key;
+        data+=(mask&m.bit)?"=1\n":"=0\n";
+    }
+    // Replace the file only after the complete selection has been written.
+    std::string temp=path+".XXXXXX";
+    int fd=mkstemp(temp.data());
+    if(fd<0)return false;
+    bool ok=write(fd,data.data(),data.size())==ssize_t(data.size());
+    if(close(fd)!=0)ok=false;
+    if(ok&&std::rename(temp.c_str(),path.c_str())==0)return true;
+    unlink(temp.c_str());
+    return false;
+}
 constexpr unsigned white=0xf1f7fc,muted=0x9bb5ca,cyan=0x60e8eb,gold=0xffbf71;
 double ms(std::chrono::steady_clock::duration d){
     return std::chrono::duration<double,std::milli>(d).count();
@@ -108,8 +162,13 @@ struct Overlay::Tile {
     }
 };
 
-Overlay::Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode)
+Overlay::Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId)
     :enabled(initial),device(ctx.device),version(ctx.version){
+    if(gameId){
+        settingsPath=configPath(gameId);
+        if(settingsPath.empty())saveState=Failed;
+        else enabled|=loadModules(settingsPath);
+    }
     if(statsMode && !strcmp(statsMode,"full"))mode=Full;
     if(statsMode && !strcmp(statsMode,"fps"))mode=Fps;
     glGenQueries(4,queries);
@@ -142,6 +201,7 @@ bool Overlay::handle(const SDL_Event &e){
     if(!shortcut&&!opened)return consumed;
     if(!consumed)return true;
     if(e.key.repeat && key!=SDLK_DOWN && key!=SDLK_UP)return true;
+    unsigned before=enabled;
     if(key==SDLK_F1||key==SDLK_ESCAPE){opened=!opened;preview=false;}
     else if(key==SDLK_F2||key==SDLK_F3){
         Mode target=key==SDLK_F2?Full:Fps;
@@ -159,6 +219,10 @@ bool Overlay::handle(const SDL_Event &e){
         auto &m=modulesList[selected];
         enabled^=m.bit;
         fprintf(stderr,"%s %s\n",m.name,enabled&m.bit?"activo":"inactivo");
+    }
+    if(before!=enabled&&!settingsPath.empty()){
+        saveState=saveModules(settingsPath,enabled)?Saved:Failed;
+        if(saveState==Failed)fprintf(stderr,"Cannot save graphics settings to %s\n",settingsPath.c_str());
     }
     if(!(enabled&(gl::Light|gl::Shield|gl::Sparks)))preview=false;
     dirty=true;
@@ -221,6 +285,8 @@ void Overlay::drawMenu(){
     if(enabled&(gl::Light|gl::Shield|gl::Sparks))
         t.label(450,617,preview?"P   Fin de prueba":"P   Probar impacto",16,preview?gold:cyan,true);
     t.label(24,651,"F1 / Esc   Cerrar",15,muted);
+    if(saveState!=Idle)
+        t.label(184,651,saveState==Saved?"Guardado":"Sin guardar",15,saveState==Saved?cyan:gold);
     t.label(450,651,std::to_string(__builtin_popcount(enabled))+" / 16 activos",15,muted,true);
     t.upload();
 }

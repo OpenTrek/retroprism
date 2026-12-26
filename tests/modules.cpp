@@ -4,6 +4,9 @@
 #include <GL/glcorearb.h>
 #include <algorithm>
 #include <vector>
+#include <filesystem>
+#include <fstream>
+#include <cstdlib>
 #include <cstdio>
 #include <stdexcept>
 
@@ -20,9 +23,52 @@ static void press(retro::Overlay &menu,SDL_Keycode k){
     e.type=SDL_KEYUP;
     check(menu.handle(e),"key up leaked");
 }
+static void testSettings(Context &ctx){
+    namespace fs=std::filesystem;
+    char folder[]="/tmp/retroprism-test-XXXXXX";
+    check(mkdtemp(folder)!=nullptr,"temporary settings");
+    check(setenv("XDG_CONFIG_HOME",folder,1)==0,"config root");
+    auto path=fs::path(folder)/"retroprism"/"first"/"modules.conf";
+    auto mask=[](retro::Overlay &o){return o.modules(Depth,1)|o.post();};
+    auto reload=[&](const char *id){
+        retro::Overlay instance(ctx,0,nullptr,id);
+        return mask(instance);
+    };
+    retro::Overlay first(ctx,0,nullptr,"first");
+    check(mask(first)==0,"new game defaults");
+    press(first,SDLK_F1);
+    press(first,SDLK_F2);
+    press(first,SDLK_F3);
+    press(first,SDLK_DOWN);
+    check(!fs::exists(path),"unrelated keys saved settings");
+    press(first,SDLK_RETURN);
+    press(first,SDLK_RIGHT);
+    press(first,SDLK_KP_ENTER);
+    check(reload("first")==(Linear|Bloom),"immediate save across pages");
+    check(reload("second")==0,"game isolation");
+    retro::Overlay second(ctx,0,nullptr,"second");
+    press(second,SDLK_F1);
+    press(second,SDLK_t);
+    check(reload("second")== (Material|Post),"persist all enabled");
+    press(second,SDLK_t);
+    check(reload("second")==0,"persist all disabled");
+    check(reload("first")==(Linear|Bloom),"other game overwritten");
+    retro::Overlay overrideMenu(ctx,Detail,nullptr,"first");
+    check(mask(overrideMenu)==(Linear|Bloom|Detail),"startup override");
+    check(reload("first")==(Linear|Bloom),"override wrote to disk");
+    std::ofstream(path)<<"invalid\nfxaa=1\nunknown=1\nhdr=bad\n";
+    check(reload("first")==FXAA,"invalid entries");
+    std::ofstream(path.parent_path().parent_path()/"blocked")<<"not a directory";
+    retro::Overlay blocked(ctx,0,nullptr,"blocked");
+    press(blocked,SDLK_F1);
+    press(blocked,SDLK_RETURN);
+    check(mask(blocked)==Detail,"save error should keep the live change");
+    fs::remove_all(folder);
+}
 static void test(SDL_Window *win,int version){
     Context ctx(win,version);
     check(ctx.version==version,"requested GL version unavailable");
+    testSettings(ctx);
     Canvas canvas(ctx);
     retro::Overlay menu(ctx,0,nullptr);
     constexpr int w=1920,h=1080;

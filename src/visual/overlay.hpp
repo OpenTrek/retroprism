@@ -15,6 +15,8 @@ class Overlay {
     std::array<bool,SDL_NUM_SCANCODES> captured{};
     unsigned capturedButtons=0;
     unsigned selected=0,enabled=0,applied=0,lastApplied=0;
+    std::string settingsPath;
+    enum SaveState {Idle,Saved,Failed} saveState=Idle;
     unsigned queries[4]{},slot=0;
     bool pending[4]{};
     Clock::time_point previous{},start{},refresh{},sample{};
@@ -27,7 +29,7 @@ class Overlay {
     void drawMenu();
     void drawStats(double submit,unsigned calls,unsigned triangles,int width,int height);
 public:
-    explicit Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode);
+    explicit Overlay(const gl::Context &ctx,unsigned initial,const char *statsMode,const char *gameId=nullptr);
     ~Overlay();
     bool handle(const SDL_Event &event);
     unsigned post() const {return enabled & gl::Post;}

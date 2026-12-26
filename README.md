@@ -22,7 +22,9 @@ You can omit the path if the disc image is in the [default location](games/domin
 | F2 or F3 | Toggle full telemetry or the FPS counter |
 | F12 | Quit |
 
-See the [Dominion Wars guide](games/dominion-wars/README.md) for the first mission, graphics settings, audio and custom textures. Support is experimental. Saving and multiplayer are unavailable.
+RetroPrism saves your F1 selection separately for each game and restores it at launch.
+
+See the [Dominion Wars guide](games/dominion-wars/README.md) for the first mission, graphics settings, audio and custom textures. Support is experimental. Game saves and multiplayer are unavailable.
 
 ## Development
 
