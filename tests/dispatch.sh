@@ -1,0 +1,60 @@
+#!/bin/bash
+# Exercise the real shortcuts without a disc, graphics context or user settings.
+set -eu
+repo=$(cd -- "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+root="$tmp/RetroPrism test"
+mkdir -p "$root/games"
+cp "$repo"/{launch,viewer}.sh "$root/"
+cp "$repo/games/dispatch.sh" "$root/games/"
+cd "$tmp"
+
+reject() {
+    if "$@" >/dev/null 2>&1; then
+        echo "Unexpected success: $*" >&2
+        exit 1
+    fi
+}
+
+[[ -z $("$root/launch.sh" --list) ]]
+reject "$root/launch.sh"
+game="$root/games/dominion-wars"
+run="$root/.local/dominion-wars-usa"
+mkdir -p "$game" "$run/rs/bolts"
+cp "$repo/games/dominion-wars/"{launch,viewer,test-sabre,runtime}.sh "$game/"
+touch "$run/rs/bolts/ds9blt.blt"
+cat > "$run/dominion" <<'STUB'
+#!/bin/bash
+printf '%s\n' "$DW_MODS"
+STUB
+cat > "$run/model-viewer" <<'STUB'
+#!/bin/bash
+printf '%s|%s|%s\n' "$#" "$1" "$2"
+STUB
+chmod +x "$run/dominion" "$run/model-viewer"
+cp "$run/model-viewer" "$run/renderer"
+unset DW_MODS
+[[ $("$root/launch.sh") == "$game/mods" ]]
+[[ $("$root/launch.sh" --sabre) == "$game/sabre-test" ]]
+[[ $("$game/test-sabre.sh") == "$game/sabre-test" ]]
+[[ $(DW_MODS="$tmp/my pack" "$game/launch.sh") == "$tmp/my pack" ]]
+[[ $("$root/viewer.sh" --check "two words") == '2|--check|two words' ]]
+
+mkdir "$root/games/second"
+cat > "$root/games/second/launch.sh" <<'STUB'
+#!/bin/bash
+printf '%s|%s\n' "$PWD" "$1"
+exit 17
+STUB
+chmod +x "$root/games/second/launch.sh"
+[[ $("$root/launch.sh" --list) == $'dominion-wars\nsecond' ]]
+reject "$root/launch.sh"
+reject "$root/viewer.sh" --game second
+reject "$root/launch.sh" --game
+reject "$root/launch.sh" --game ../games/dominion-wars
+reject "$root/launch.sh" --game unknown
+[[ $("$root/viewer.sh" --game dominion-wars -- --check "two words") == '2|--check|two words' ]]
+status=0
+result=$("$root/launch.sh" --game second "my game.bin") || status=$?
+[[ $status == 17 && $result == "$tmp|my game.bin" ]]

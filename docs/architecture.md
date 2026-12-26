@@ -6,6 +6,17 @@ RetroPrism targets Linux x86-64 systems with i386 support and x86 games that use
 
 Dominion Wars is the first adapter. The proposed design separates system services, legacy DirectX translation and visual enhancements into libraries. Each game or release supplies a profile and, where necessary, a small code adapter. The current tests cover a single release of one game. A second title must validate each shared component before we can consider it reusable.
 
+## Game entry points
+
+The root shortcuts delegate to [games/dispatch.sh](../games/dispatch.sh). It discovers profiles by executable `games/<id>/launch.sh` files. Discovery requires neither an installed game nor a build. Use `--list` to see the IDs. With one profile the shortcuts select it automatically. With multiple profiles supply `--game ID`. A missing viewer produces an error for that profile.
+
+To add a game, follow these steps.
+
+1. Choose a stable directory name such as `my-game`. Add an executable `games/my-game/launch.sh` and, if supported, an executable `viewer.sh` alongside it. Both receive the remaining arguments and the caller's working directory. Resolve profile resources relative to the script and user paths relative to the caller.
+2. Keep installation, disc checks, mods, game-specific switches and documentation in that profile. Store private builds and settings under a distinct `.local/<id>-<release>/` path. The [Dominion Wars scripts](../games/dominion-wars/) share this setup in `runtime.sh`.
+3. For a compiled adapter, add its build option and directory ID to [games/profiles.cmake](../games/profiles.cmake). Define uniquely named targets and any profile tests in `games/<id>/src/CMakeLists.txt`. The root build provides `RetroPrism::visual` and `RetroPrism::overlay`. Build options control compilation independently of script discovery.
+4. Link the profile guide in the root README. Run `bash tests/dispatch.sh` to check single and multiple profiles without game files or a display.
+
 ## Design references
 
 | Source | Design choice | Rationale |
@@ -47,11 +58,11 @@ Establish a repeatable route with checks for the HUD, radar, clicks and color. E
 
 ## Graphics module tests
 
-Run both tests from the repository root with a display and an OpenGL 4.6 GPU. On a 3.3-only system, select the compatible test with `ctest --test-dir build -R modules33 --output-on-failure`.
+Run the full test suite from the repository root with a display and an OpenGL 4.6 GPU. On a 3.3-only system, select the compatible test with `ctest --test-dir build -R modules33 --output-on-failure`.
 
 ```bash
 cmake -S . -B build -DRETROPRISM_DOMINION=ON -DRETROPRISM_TESTS=ON
-cmake --build build --target test_modules
+cmake --build build -j4
 ctest --test-dir build --output-on-failure
 ```
 
