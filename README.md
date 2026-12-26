@@ -1,29 +1,40 @@
 # RetroPrism
 
-Capa experimental para ejecutar juegos clásicos de Windows en Linux y modificar su presentación. El primer perfil compatible es **Star Trek: Deep Space Nine – Dominion Wars, edición USA 1.01**.
+RetroPrism runs classic Windows games on Linux and lets you change how they look. The first supported profile is **Star Trek: Deep Space Nine – Dominion Wars (USA 1.01)**. It runs the original x86 game logic and renders the scene at 1920 × 1080 using OpenGL 3.3–4.6.
 
-## Jugar
+## Quick start
 
-Desde el directorio del proyecto ejecutá una de las dos variantes.
+You need your own copy of the game and a Linux x86-64 system with i386 support. Check the [build requirements](games/dominion-wars/README.md#requirements) before launching.
 
-```bash
-./lanzar.sh
-./lanzar.sh --sabre
-```
-
-La segunda usa una cuadrícula de diagnóstico en el casco de la Sabre. F1 alterna la nitidez de la escena y F12 sale. El primer inicio localiza el BIN en la carpeta vecina del juego. También podés indicar una ruta explícita con `./lanzar.sh "/ruta/al/juego.bin"`. La instalación se genera en `.local/`, fuera del control de versiones. No se modifica la imagen.
-
-## Desarrollo
-
-- `src/visual` contiene la biblioteca de renderizado OpenGL Core 3.3–4.6 y el reemplazo de texturas por contenido.
-- [Dominion Wars](games/dominion-wars/README.md) contiene los requisitos, los controles y el adaptador específico. El proceso i386 conserva la lógica original. El proceso de 64 bits rasteriza la escena a 1080p y compone la interfaz.
-- [Arquitectura y pruebas](docs/Capa-independiente.md) documenta la separación prevista de Win32 y DirectX. El código de compatibilidad sigue en el perfil hasta validarlo con otro juego.
-
-Para compilar únicamente la biblioteca gráfica sin el CD, usá CMake 3.22+, C++17, SDL2, OpenGL, libpng y OpenSSL.
+Run the following command from the repository root. On first launch, RetroPrism checks the BIN and builds a private installation under `.local/`. Git ignores that directory. The original disc image stays unchanged.
 
 ```bash
-cmake -S . -B build -DRETROPRISM_DOMINION=OFF
-cmake --build build --target retro_visual
+./launch.sh "/path/to/game.bin"
 ```
 
-El proyecto es independiente de ARM Engine. El soporte actual es experimental, sin guardado ni red.
+You can omit the path if the disc image is in the [default location](games/dominion-wars/README.md#launch). For later runs, use `./launch.sh`. To test texture replacement, run `./launch.sh --sabre` and look for a yellow grid on the Sabre hull.
+
+| Key | Action |
+| --- | --- |
+| F1 | Open or close the 16 graphics modules |
+| ↑ / ↓ and ← / → | Select a module and switch pages |
+| Enter or T | Toggle one module or all modules |
+| F2 or F3 | Toggle full telemetry or the FPS counter |
+| F12 | Quit |
+
+See the [Dominion Wars guide](games/dominion-wars/README.md) for the first mission, graphics settings, audio and custom textures. Support is experimental. Saving and multiplayer are unavailable.
+
+## Development
+
+- [Visual library](src/visual) provides OpenGL rendering, post-processing and texture replacement by content hash.
+- [Dominion Wars adapter](games/dominion-wars/src) connects the original 32-bit simulation to the 64-bit graphics and audio processes.
+- [Architecture and tests](docs/architecture.md) describes the compatibility layer, test results and plans for additional games.
+
+You can build the graphics library alone without a game disc. Install CMake 3.22+, a C++17 compiler and the development packages for SDL2, OpenGL, libpng and OpenSSL.
+
+```bash
+cmake -S . -B build-visual -DRETROPRISM_DOMINION=OFF
+cmake --build build-visual --target retro_visual
+```
+
+RetroPrism builds independently of ARM Engine.

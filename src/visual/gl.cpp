@@ -83,22 +83,70 @@ layout(location=1) in vec4 color;
 layout(location=2) in vec2 uv;
 uniform vec2 extent;
 out vec2 coord;
+noperspective out vec2 projection;
 noperspective out vec4 tint;
 void main(){
     vec2 xy = p.xy / extent * vec2(2,-2) + vec2(-1,1);
     gl_Position = vec4(xy, 2*p.z-1, 1) / (p.w==0 ? 1 : p.w);
+    projection = xy;
     coord = uv;
     tint = color.bgra;
 })", R"(
 in vec2 coord;
+noperspective in vec2 projection;
 noperspective in vec4 tint;
 uniform sampler2D image;
-uniform bool textured, detail;
-out vec4 result;
+uniform bool textured;
+uniform int effects;
+uniform bool additive;
+layout(location=0) out vec4 result;
+layout(location=1) out vec4 emission;
+
+// Reconstruct view-space triangles from reciprocal W. The old protocol has
+// no tangent frame, so derive one per fragment from position and UV gradients.
+vec3 surface(vec3 rgb,vec3 albedo){
+    vec3 pos=vec3(projection*vec2(1.,.5625)-vec2(0.,.145),-1.)/max(gl_FragCoord.w,1e-8);
+    vec3 dx=dFdx(pos),dy=dFdy(pos);
+    vec3 n=cross(dx,dy);
+    float len=length(n);
+    if(!(len>1e-12))return rgb;
+    n/=len;
+    vec3 v=normalize(-pos);
+    if(dot(v,n)<0.)n=-n;
+    vec3 l=normalize(vec3(-.55,.7,.75));
+    if((effects & 64)!=0){
+        vec2 a=dFdx(coord),b=dFdy(coord);
+        vec3 u=dy*a.y-dx*b.y,w=dx*b.x-dy*a.x;
+        float det=a.y*b.x-a.x*b.y;
+        vec2 stepUV=1./vec2(textureSize(image,0));
+        vec2 h=vec2(0);
+        const vec3 gray=vec3(.299,.587,.114);
+        h.x=dot(gray,texture(image,coord+vec2(stepUV.x,0)).rgb-texture(image,coord-vec2(stepUV.x,0)).rgb);
+        h.y=dot(gray,texture(image,coord+vec2(0,stepUV.y)).rgb-texture(image,coord-vec2(0,stepUV.y)).rgb);
+        if(abs(det)>1e-14 && length(u)>0. && length(w)>0.){
+            vec3 bump=normalize(n-.75*sign(det)*(h.x*normalize(u)+h.y*normalize(w)));
+            rgb*=1.+.75*(dot(bump,l)-dot(n,l));
+            n=bump;
+        }
+    }
+    if((effects & 32)!=0){
+        vec3 h=normalize(v+l);
+        float nl=max(dot(n,l),0.),nv=max(dot(n,v),.001),nh=max(dot(n,h),0.);
+        float rough=.46, a2=pow(rough,4.);
+        float d=a2/(3.141593*pow(nh*nh*(a2-1.)+1.,2.));
+        float k=pow(rough+1.,2.)/8.;
+        float g=nl/(nl*(1.-k)+k)*nv/(nv*(1.-k)+k);
+        vec3 f0=mix(vec3(.04),albedo,.64);
+        vec3 f=f0+(1.-f0)*pow(clamp(1.-dot(v,h),0.,1.),5.);
+        rgb=rgb*(1.-.14*f)+.4*d*g*f/(4.*nv)+.09*f*vec3(.55,.8,1.);
+    }
+    return rgb;
+}
 void main(){
     vec4 t = textured ? texture(image, coord) : vec4(1);
     if(t.a == 0) discard;
-    if (detail && textured) {
+    if ((effects & 2) != 0 && t.a < .5) discard;
+    if ((effects & 1) != 0 && textured) {
         vec2 d = 1.0 / vec2(textureSize(image,0));
         vec2 x = vec2(d.x,0), y = vec2(0,d.y);
         vec4 avg = 0.25*(texture(image,coord+x)+texture(image,coord-x)
@@ -106,8 +154,21 @@ void main(){
         if (avg.a > .99) t.rgb=clamp(t.rgb+clamp((t.rgb-avg.rgb)*.45,-.06,.06),0.,1.);
     }
     result = tint * t;
+    emission = additive ? vec4(result.rgb*smoothstep(.18,.62,max(result.r,max(result.g,result.b))),result.a) : vec4(0.);
+    // Fade material lighting before the distant sky geometry.
+    if((effects & 96)!=0){
+        float farField=smoothstep(.995,.999,gl_FragCoord.z);
+        result.rgb=mix(surface(result.rgb,t.rgb),result.rgb,farField);
+    }
+    if ((effects & 4) != 0) result.rgb += .18 * t.rgb * (1. - tint.rgb);
+    if ((effects & 8) != 0) result.rgb = (result.rgb - .35) * 1.16 + .35;
+    if ((effects & 16) != 0) {
+        float luma = dot(result.rgb,vec3(.2126,.7152,.0722));
+        result.rgb = mix(vec3(luma),result.rgb,1.3);
+    }
 })");
-    detail = glGetUniformLocation(shader,"detail");
+    additive = glGetUniformLocation(shader,"additive");
+    effects = glGetUniformLocation(shader,"effects");
     textured = glGetUniformLocation(shader, "textured");
     usage = glGetUniformLocation(shader, "extent");
     glGenVertexArrays(1, &vao);
@@ -144,10 +205,14 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
         glBlendFunc(flags & AlphaAdd ? GL_SRC_ALPHA : GL_ONE,
                     flags & Premultiplied ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
     } else glDisable(GL_BLEND);
-    glUniform1i(detail,(flags & Detail)!=0);
+    glUniform1i(additive,(flags & (Add|AlphaAdd))!=0);
+    glUniform1i(effects,(flags & Material) / Detail);
     glUniform1i(textured, texture != 0);
     if (texture) {
         glBindTexture(GL_TEXTURE_2D, texture);
+        GLint filter = flags & Linear ? GL_LINEAR : GL_NEAREST;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flags & ClampU ? GL_CLAMP_TO_EDGE : GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, flags & ClampV ? GL_CLAMP_TO_EDGE : GL_REPEAT);
     }

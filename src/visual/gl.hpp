@@ -30,12 +30,18 @@ struct Point {
 };
 enum Flags : unsigned {
     Lines = 1, Depth = 2, WriteDepth = 4, Add = 8, AlphaAdd = 16,
-    CullCW = 32, CullCCW = 64, ClampU = 128, ClampV = 256, Premultiplied = 512, Detail = 1024
+    CullCW = 32, CullCCW = 64, ClampU = 128, ClampV = 256, Premultiplied = 512, Detail = 1024,
+    Linear = 2048, Fill = 4096, Contrast = 8192, Saturation = 16384,
+    Metal = 1u<<15, Normal = 1u<<16, FXAA = 1u<<17, CAS = 1u<<18,
+    Bloom = 1u<<19, HDR = 1u<<20, Light = 1u<<21, AO = 1u<<22,
+    Nebula = 1u<<23, Shield = 1u<<24, Sparks = 1u<<25
 };
+constexpr unsigned Material = Detail|Linear|Fill|Contrast|Saturation|Metal|Normal;
+constexpr unsigned Post = FXAA|CAS|Bloom|HDR|Light|AO|Nebula|Shield|Sparks;
 class Canvas {
     Context &ctx;
     unsigned vao = 0, buffer = 0, shader = 0;
-    int textured, usage, detail;
+    int textured, usage, effects, additive;
   public:
     explicit Canvas(Context &context);
     ~Canvas();
