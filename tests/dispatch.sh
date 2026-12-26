@@ -27,16 +27,24 @@ touch "$run/rs/bolts/ds9blt.blt"
 cat > "$run/dominion" <<'STUB'
 #!/bin/bash
 printf '%s\n' "$DW_MODS"
+if [[ ${DW_HD_ALL:-0} == 1 ]]; then
+    printf '%s\n' "$DW_HUD_HD|$DW_COMBAT_DAMAGE"
+fi
 STUB
 cat > "$run/model-viewer" <<'STUB'
 #!/bin/bash
-printf '%s|%s|%s\n' "$#" "$1" "$2"
+printf '%s|%s|%s\n' "$#" "$1" "${2:-}"
 STUB
 chmod +x "$run/dominion" "$run/model-viewer"
 cp "$run/model-viewer" "$run/renderer"
-unset DW_MODS
+unset DW_MODS DW_HD_ALL
 [[ $("$root/launch.sh") == "$game/mods" ]]
 [[ $("$root/launch.sh" --sabre) == "$game/sabre-test" ]]
+hd=$(DW_HUD_HD=0 DW_COMBAT_DAMAGE=0 "$root/launch.sh" --game dominion-wars --hd-all)
+[[ $hd == "1|--bake-materials|
+$game/mods
+1|1" ]]
+[[ $("$root/launch.sh") == "$game/mods" ]]
 [[ $("$game/test-sabre.sh") == "$game/sabre-test" ]]
 [[ $(DW_MODS="$tmp/my pack" "$game/launch.sh") == "$tmp/my pack" ]]
 [[ $("$root/viewer.sh" --check "two words") == '2|--check|two words' ]]
