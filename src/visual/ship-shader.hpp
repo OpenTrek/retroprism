@@ -3,6 +3,8 @@ namespace retro::gl {
 // The Sabre atlas repeats across mirrored parts. Classify the original color
 // even when hdColor supplies a different diffuse map. No extra texture pack.
 constexpr char shipFragment[]=R"(
+uniform int shipStyle;
+uniform sampler2D shipLamps;
 uniform vec4 shipLights;
 uniform float shipTime;
 layout(location=2) out vec4 selectedLight;
@@ -19,6 +21,10 @@ void lightShip(){
     // Preserve sub-texel windows in the HD material at grazing angles.
     if((hdMask&64)!=0&&uv.y<204.)
         gold=max(gold,min(emission.g*1.4,emission.b*2.5));
+    if(shipStyle!=55){
+        vec3 mask=texture(shipLamps,coord).rgb;
+        red=mask.r;blue=mask.g;gold=mask.b;
+    }
     vec3 weights=vec3(red,blue,gold);
     vec3 activeLights=sign(shipLights.xyz);
     vec3 enabled=weights*activeLights;
@@ -37,6 +43,10 @@ void lightShip(){
         float lens=exp(-28.*dot(p-vec2(-.28,.31),p-vec2(-.28,.31)));
         vec3 color=vec3(.32,.002,.022)+vec3(.73,.054,.12)*exp(-.68*r2)
                   +vec3(.46,.42,.28)*core+vec3(.72,.86,.92)*lens;
+        if(shipStyle!=55){
+            float flare=.91+.09*sin(shipTime*2.4+uv.x*.42+sin(uv.y*.93));
+            color=mix(vec3(1.16,.07,.045),vec3(1.55,.65,.24),src.g)*flare;
+        }
         radiance+=color*energy.r;
     }
     float footprint=fwidth(coord.x)*256.;
@@ -49,6 +59,11 @@ void lightShip(){
         float grid=.87+.13*cos(uv.x*2.8)*(1.-smoothstep(.15,1.,footprint));
         vec3 color=vec3(.018,.17,.61)+vec3(.06,.57,.56)*exp(-.56*y*y)
                   +vec3(.48,.37,.28)*core;
+        if(shipStyle!=55){
+            float axis=shipStyle==34?uv.y:uv.x;
+            float pulse=.89+.11*sin(axis*.31-shipTime*3.4);
+            color=(shipStyle==40?vec3(1.38,.83,.17):vec3(.14,.78,1.4))*pulse;
+        }
         radiance+=energy.g*color*grid;
     }
     if(gold>0.){

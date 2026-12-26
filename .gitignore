@@ -15,3 +15,6 @@ __pycache__/
 
 /games/*/mods/materials/
 **/diffuse-4k.png
+**/diffuse-2k.png
+**/clouds-4k.png
+**/clouds-2k.png

@@ -34,7 +34,9 @@ Dominion Wars runs the original x86 simulation at 1920 Ã— 1080 with OpenGL 3.3â€
 
 RetroPrism saves your F1 selection separately for each game and restores it at launch.
 
-The Dominion Wars viewer lets you preview [planet effects](games/dominion-wars/README.md#planet-modules), [HD materials](games/dominion-wars/README.md#hd-materials), [ship lighting](games/dominion-wars/README.md#sabre-lighting) and [hull geometry](games/dominion-wars/README.md#sabre-hull) before applying them to the game.
+The Dominion Wars adapter tracks [projectile damage per ship](games/dominion-wars/README.md#combat-damage) in battle. Press **X** in the fleet viewer to try [progressive hull damage](games/dominion-wars/README.md#fleet-damage) with individual shots or per-section damage stages.
+
+The Dominion Wars viewer lets you preview [planet effects](games/dominion-wars/README.md#planet-modules), [HD materials](games/dominion-wars/README.md#hd-materials), [ship lighting](games/dominion-wars/README.md#sabre-lighting) and [hull geometry](games/dominion-wars/README.md#sabre-hull) before applying them to the game. Sabre, Defiant, Akira, Hideki and the Federation freighter have individual material, lighting and geometry profiles.
 
 ## Development
 

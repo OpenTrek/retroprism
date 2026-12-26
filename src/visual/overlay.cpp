@@ -29,7 +29,7 @@ constexpr Module modulesList[]={
     {gl::HDR,"hdr","HDR y mapeo tonal","Comprime las altas luces para la pantalla."},
     {gl::Light,"dynamic-light","Luz dinámica","Ilumina superficies cerca de destellos."},
     {gl::AO,"ssao","Oclusión · SSAO","Sombrea las uniones y las cavidades."},
-    {gl::Nebula,"nebula","Nebulosa volumétrica","Integra nubes de gas en el fondo."},
+    {gl::Nebula,"nebula","Nebulosa volumétrica","Añade volumen y filamentos al gas."},
     {gl::Shield,"shields","Escudos","Ondas de energía en impactos estimados."},
     {gl::Sparks,"particles","Partículas GPU","Chispas en destellos de combate."}
 };

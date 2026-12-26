@@ -6,6 +6,7 @@
 #include "planet-shader.hpp"
 #include "material-shader.hpp"
 #include "ship-shader.hpp"
+#include "damage-shader.hpp"
 #include "hull-shader.hpp"
 #define GL_GLEXT_PROTOTYPES
 #include <GL/glcorearb.h>
@@ -144,7 +145,7 @@ void Context::readBGRA(unsigned char *out, int w, int h) const {
     for (int i = 0; i < h / 2; ++i)
         std::swap_ranges(out + i*stride, out + (i+1)*stride, out + (h-i-1)*stride);
 }
-Canvas::Canvas(Context &context,bool usePatches) : ctx(context),patches(usePatches) {
+Canvas::Canvas(Context &context,Mode mode) : ctx(context),patches(mode==Mode::Patches) {
     std::string vertex=std::string(R"(
 layout(location=0) in vec4 p;
 layout(location=1) in vec4 color;
@@ -158,10 +159,26 @@ uniform vec2 extent;
 out vec2 coord;
 noperspective out vec2 projection;
 noperspective out vec4 tint;
+#ifdef DAMAGE_PREVIEW
+uniform int impactCount;
+uniform vec3 impactFrame;
+uniform float combatScale;
+uniform mat3 impactBasis;
+out vec3 localImpact;
+#endif
 )")+ (patches?"":hullVertex) + R"(
 void main(){
 #ifndef PATCHES
-    if(hullMode!=0){placeHull();return;}
+    if(hullMode!=0){placeHull();localImpact=p.xyz*combatScale;return;}
+#endif
+#ifdef DAMAGE_PREVIEW
+    if(impactCount>0&&combatScale>0.){
+        vec3 camera=vec3(p.x-400.,223.-p.y,1.)/p.w;
+        localImpact=impactBasis*(camera-impactFrame)*combatScale;
+    }else if(impactCount>0){
+        vec2 delta=(p.xy-impactFrame.xy)*vec2(1.,-1.)/(impactFrame.z*p.w);
+        localImpact=vec3(delta,(.5-p.z)*2.5)*impactBasis;
+    }
 #endif
     vec2 xy = p.xy / extent * vec2(2,-2) + vec2(-1,1);
     globeNormal=(packedNormal*255.-128.)/127.;
@@ -189,7 +206,7 @@ uniform bool additive;
 layout(location=0) out vec4 result;
 layout(location=1) out vec4 emission;
 
-)")+planetFragment+materialFragment+orbitFragment+shipFragment+(patches?"":hullFragment)+R"(
+)")+planetFragment+materialFragment+orbitFragment+shipFragment+(!patches?damageFragment:"")+(patches?"":hullFragment)+R"(
 // Reconstruct view-space triangles from reciprocal W. The old protocol has
 // no tangent frame, so derive one per fragment from position and UV gradients.
 vec3 surface(vec3 rgb,vec3 albedo){
@@ -280,9 +297,39 @@ vec4 sampleColor(){
     }
     return mix(clamp(sum,0.,1.),base,smoothstep(.5,1.,footprint));
 }
+uniform int gasMode;
+uniform float gasTime;
+// The adapter supplies the original gas density as a material. Evaluate
+// short, anisotropic noise layers in texture space to preserve parallax.
+vec3 shadeGas(vec3 base){
+    vec2 p=coord*vec2(8.,17.);
+    float time=gasTime*.055;
+    float seed=float(gasMode)*5.;
+    float flow=noise3(vec3(p*.68+vec2(time,0.),seed+time*.4));
+    vec2 q=p+vec2(.8,-1.35)*(flow-.5);
+    float density=0.,transmission=1.;
+    float footprint=max(length(dFdx(p)),length(dFdy(p)));
+    float fine=1.-smoothstep(.04,.19,footprint);
+    for(int i=0;i<4;i++){
+        float z=float(i)*.18;
+        vec3 pos=vec3(q+vec2(time+z,z*.38),seed+z+time*.31);
+        float detail=noise3(pos*2.1);
+        float filament=1.-abs(2.*noise3(pos*5.2)-1.);
+        float mass=smoothstep(.24,.87,.54*detail+.34*flow+.25*mix(.5,filament,fine));
+        float a=mass*.34;
+        density+=transmission*a;
+        transmission*=1.-a;
+    }
+    float edge=fine*(1.-smoothstep(.02,.19,abs(flow-.53)));
+    float luminous=smoothstep(.15,.92,base.r);
+    vec3 color=base*(.54+.93*density+.13*edge);
+    vec3 plasma=vec3(1.,.49,.12)*luminous*density*density;
+    return color+plasma*(gasMode==3?.67:.35);
+}
 void main(){
     vec4 t = textured ? sampleColor() : vec4(1);
     if((hdMask&1)!=0&&planetMask!=128)t.rgb=texture(hdColor,coord).rgb;
+    if(gasMode!=0)t.rgb=shadeGas(t.rgb);
     if(t.a == 0) discard;
     if ((effects & 2) != 0 && t.a < .5) discard;
     if ((effects & 1) != 0 && textured) {
@@ -313,7 +360,15 @@ void main(){
 #endif
     selectedLight=vec4(0);
     if(any(greaterThan(shipLights,vec4(0))))lightShip();
+#ifdef DAMAGE_PREVIEW
+    if(damageMask!=0)shadeDamage();
+    if(impactCount>0)shadeImpacts();
+#endif
 })";
+    if(!patches){
+        vertex="#define DAMAGE_PREVIEW\n"+vertex;
+        fragment="#define DAMAGE_PREVIEW\n"+fragment;
+    }
     if(patches){
         fragment="#define PATCHES\n"+fragment;
         vertex="#define PATCHES\n#define coord vCoord\n#define globeNormal vNormal\n#define tint vTint\n"+vertex;
@@ -327,7 +382,20 @@ void main(){
     hullCenter=glGetUniformLocation(shader,"hullCenter");
     hullTint=glGetUniformLocation(shader,"hullTint");
     hullFactors=glGetUniformLocation(shader,"hullFactors");
+    gasMode=glGetUniformLocation(shader,"gasMode");
+    gasTime=glGetUniformLocation(shader,"gasTime");
+    shipLamps=glGetUniformLocation(shader,"shipLamps");
+    shipStyle=glGetUniformLocation(shader,"shipStyle");
     shipLevels=glGetUniformLocation(shader,"shipLights");
+    impactCount=glGetUniformLocation(shader,"impactCount");
+    combatScale=glGetUniformLocation(shader,"combatScale");
+    impactFrame=glGetUniformLocation(shader,"impactFrame");
+    impactBasis=glGetUniformLocation(shader,"impactBasis");
+    impactData=glGetUniformLocation(shader,"impacts[0]");
+    impactFx=glGetUniformLocation(shader,"impactFx");
+    damageMask=glGetUniformLocation(shader,"damageMask");
+    damageField=glGetUniformLocation(shader,"damageField");
+    damageTime=glGetUniformLocation(shader,"damageTime");
     shipTime=glGetUniformLocation(shader,"shipTime");
     hdMask=glGetUniformLocation(shader,"hdMask");
     const char *units[]={"hdColor","hdNormal","hdSurface","hdEmission"};
@@ -434,7 +502,7 @@ void HullMesh::upload(const std::vector<HullVertex> &vertices){
     glBindBuffer(GL_ARRAY_BUFFER,previousBuffer);
 }
 void Canvas::hull(const HullMesh &mesh,const HullPose &pose,const std::array<float,3> &factors,
-                  unsigned texture,unsigned flags){
+                  unsigned texture,unsigned flags,unsigned first,unsigned count){
     glBindVertexArray(mesh.vao);
     glUniform4fv(hullRows,4,pose.rows[0]);
     glUniform2fv(hullCenter,1,pose.center);
@@ -442,14 +510,44 @@ void Canvas::hull(const HullMesh &mesh,const HullPose &pose,const std::array<flo
     glUniform3fv(hullFactors,1,factors.data());
     glUniform1i(hullMode,pose.viewer?1:2);
     if(materialFlags&&factors[0]>0)glUniform1i(hdMask,materialFlags|256);
-    draw(0,mesh.count,texture,flags);
+    draw(first,count?count:mesh.count,texture,flags);
     if(materialFlags)glUniform1i(hdMask,materialFlags);
     glUniform1i(hullMode,0);
     glBindVertexArray(vao);
 }
-void Canvas::shipLights(const std::array<float,4> &levels,float seconds){
+void Canvas::gasLayer(int layer,float seconds){
+    glUniform1i(gasMode,layer);
+    glUniform1f(gasTime,seconds);
+}
+void Canvas::shipLights(const std::array<float,4> &levels,float seconds,int group,unsigned lamps){
+    glUniform1i(shipStyle,group);
+    if(lamps){
+        glUniform1i(shipLamps,7);
+        glActiveTexture(GL_TEXTURE7);
+        glBindTexture(GL_TEXTURE_2D,lamps);
+        glActiveTexture(GL_TEXTURE0);
+    }
     glUniform4fv(shipLevels,1,levels.data());
     glUniform1f(shipTime,seconds);
+}
+void Canvas::impacts(unsigned count,const float *records,const float *basis,float cx,float cy,float radius,unsigned mask,float scale){
+    if(count>24)throw std::runtime_error("Impact uniform limit exceeded");
+    glUniform1f(combatScale,scale);
+    glUniform1i(impactCount,count);
+    glUniform4fv(impactData,count*2,records);
+    glUniform3f(impactFrame,cx,cy,radius);
+    glUniformMatrix3fv(impactBasis,1,GL_FALSE,basis);
+    glUniform1i(impactFx,mask);
+}
+void Canvas::clearImpacts(){glUniform1i(impactCount,0);}
+void Canvas::damage(unsigned field,unsigned mask,float seconds){
+    glUniform1i(damageMask,field?mask:0);
+    glUniform1f(damageTime,seconds);
+    if(!field)return;
+    glUniform1i(damageField,6);
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_2D,field);
+    glActiveTexture(GL_TEXTURE0);
 }
 void Canvas::endMaterial(){materialFlags=0;glUniform1i(hdMask,0);}
 void Canvas::globe(const Planet &p,unsigned texture,unsigned flags,float seconds){
@@ -464,7 +562,7 @@ void Canvas::globe(const Planet &p,unsigned texture,unsigned flags,float seconds
         glActiveTexture(GL_TEXTURE0);
     }
     if(!patches&&ctx.version>=46&&(p.orbit&512)){
-        if(!tess)tess=std::make_unique<Canvas>(ctx,true);
+        if(!tess)tess=std::make_unique<Canvas>(ctx,Mode::Patches);
         glUseProgram(tess->shader);
         glUniform2f(tess->usage,frameWidth,frameHeight);
         glUniform1i(tess->weatherUnit,5);

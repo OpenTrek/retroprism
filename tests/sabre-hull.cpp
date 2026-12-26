@@ -21,6 +21,11 @@ int main(){
     std::ofstream(hull::file)<<"subdivision 1 99\nnormals 1 -3\nspill 1 105\n";
     check(hull::Profile{}.saved.mask==8,"invalid entries");
     check(!fs::exists("lighting-sabre.conf")&&!fs::exists("material-sabre.conf"),"independent profiles");
+    hull::Profile other("akira");
+    other.preview.mask=15;
+    check(other.apply(false)&&hull::Profile("akira").saved.mask==15,"Akira persistence");
+    check(hull::Profile("defiant").saved.mask==0&&hull::Profile{}.saved.mask==8,"distinct hull profiles");
+    fs::remove(other.path);
     fs::remove(hull::file);
     fs::current_path(cwd);
 

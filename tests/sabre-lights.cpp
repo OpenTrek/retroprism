@@ -29,6 +29,11 @@ int main(){
     sabre::Profile malformed;
     check(malformed.saved.mask==4&&malformed.saved.levels()[2]==.5f);
     check(!fs::exists("material-sabre.conf"));
+    sabre::Profile other("freighter");
+    other.preview.mask=15;
+    check(other.apply(false)&&sabre::Profile("freighter").saved.mask==15);
+    check(sabre::Profile("hideki").saved.mask==0&&sabre::Profile{}.saved.mask==malformed.saved.mask);
+    fs::remove(other.path);
     fs::remove(sabre::file);
     fs::current_path(original);
     fs::remove(dir);

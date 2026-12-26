@@ -65,10 +65,14 @@ class Canvas {
     int materialFlags=0;
     int textured, usage, effects, additive;
     int hullMode,hullRows,hullCenter,hullTint,hullFactors;
-    int hdMask,hdUnits[4],shipLevels,shipTime;
+    int impactCount,impactFrame,impactBasis,impactData,impactFx,combatScale;
+    int damageMask,damageField,damageTime;
+    int hdMask,hdUnits[4],shipLevels,shipTime,shipStyle,shipLamps;
+    int gasMode,gasTime;
     int planetMask,planetKind,planetRadius,sunAngle,planetTime;
   public:
-    explicit Canvas(Context &context,bool usePatches=false);
+    enum class Mode { Scene, Viewer, Patches };
+    explicit Canvas(Context &context,Mode mode=Mode::Scene);
     ~Canvas();
     Canvas(const Canvas &) = delete;
     Canvas &operator=(const Canvas &) = delete;
@@ -78,8 +82,12 @@ class Canvas {
     void material(const Maps &maps,unsigned mask,bool world,bool viewNormals=false);
     void endMaterial();
     void hull(const HullMesh &mesh,const HullPose &pose,const std::array<float,3> &factors,
-              unsigned texture,unsigned flags);
-    void shipLights(const std::array<float,4> &levels,float seconds);
+              unsigned texture,unsigned flags,unsigned first=0,unsigned count=0);
+    void impacts(unsigned count,const float *records,const float *basis,float cx,float cy,float radius,unsigned mask,float scale=0);
+    void clearImpacts();
+    void damage(unsigned field,unsigned mask,float seconds);
+    void gasLayer(int layer,float seconds);
+    void shipLights(const std::array<float,4> &levels,float seconds,int group=55,unsigned lamps=0);
     const Context &context()const{return ctx;}
     void globe(const Planet &planet,unsigned texture,unsigned flags,float seconds);
 };
