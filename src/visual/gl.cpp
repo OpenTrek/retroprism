@@ -236,7 +236,37 @@ vec4 weights(float t){
     return vec4(-.5*t+t*t-.5*t*t*t,1.-2.5*t*t+1.5*t*t*t,
                 .5*t+2.*t*t-1.5*t*t*t,-.5*t*t+.5*t*t*t);
 }
+// Reconstruct keyed sprites in premultiplied space. A transparent
+// texel can contain a bright color key, so remove it before interpolation.
+vec4 uiTexel(vec2 uv){
+    vec4 c=textureLod(image,uv,0.);
+    return vec4(c.rgb*c.a,c.a);
+}
+vec4 uiSample(){
+    vec2 size=vec2(textureSize(image,0));
+    vec2 p=coord*size-.5, uv=(floor(p)+.5)/size, stepUV=1./size;
+    vec4 a=uiTexel(uv), b=uiTexel(uv+vec2(stepUV.x,0));
+    vec4 c=uiTexel(uv+vec2(0,stepUV.y)), d=uiTexel(uv+stepUV);
+    vec2 f=fract(p);
+    // Coverage of an original pixel under the output pixel footprint.
+    // Keep one-pixel stems and counters intact at non-integer menu scales.
+    // For minified 3x sprites retain the existing edge filter.
+    vec2 footprint=fwidth(p);
+    vec2 coverage=clamp((f-.5)/max(footprint,vec2(.001))+.5,0.,1.);
+    vec2 filtered=mix(f,smoothstep(vec2(.07),vec2(.93),f),.68);
+    f=mix(coverage,filtered,smoothstep(vec2(.8),vec2(1.),footprint));
+    // Follow the more continuous diagonal on moving slashes and bevels.
+    // Keep premultiplied channels together. Flat ramps and checkerboards
+    // have equal diagonal contrast, so they retain the four-tap result.
+    vec4 ad=a-d, bc=b-c;
+    float da=dot(ad,ad),db=dot(bc,bc);
+    float bias=(db-da)/(da+db+.016);
+    float split=bias>0.?min(f.x,f.y):max(0.,f.x+f.y-1.);
+    float k=mix(f.x*f.y,split,.84*abs(bias));
+    return a*(1.-f.x-f.y+k)+b*(f.x-k)+c*(f.y-k)+d*k;
+}
 vec4 sampleColor(){
+    if((effects&256)!=0)return uiSample();
     vec4 base=texture(image,coord);
     if((effects&128)==0)return base;
     vec2 size=vec2(textureSize(image,0));
@@ -345,13 +375,14 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
         glEnable(GL_CULL_FACE);
         glCullFace(flags & CullCW ? GL_BACK : GL_FRONT);
     } else glDisable(GL_CULL_FACE);
+    if((flags&Interface)&&!(flags&(Add|AlphaAdd)))flags|=Premultiplied;
     if (flags & (Add|AlphaAdd|Premultiplied)) {
         glEnable(GL_BLEND);
         glBlendFunc(flags & AlphaAdd ? GL_SRC_ALPHA : GL_ONE,
                     flags & Premultiplied ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
     } else glDisable(GL_BLEND);
     glUniform1i(additive,(flags & (Add|AlphaAdd))!=0);
-    glUniform1i(effects,(flags & Material) / Detail | (flags & Cubic ? 128 : 0));
+    glUniform1i(effects,(flags & Material) / Detail | (flags & Cubic ? 128 : 0) | (flags & Interface ? 256 : 0));
     glUniform1i(textured, texture != 0);
     if (texture) {
         glBindTexture(GL_TEXTURE_2D, texture);
