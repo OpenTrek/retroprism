@@ -177,6 +177,13 @@ static void test(SDL_Window *win,int version){
     check(!menu.previewHit(),"preview left running");
     check(frame()==baseline,"all off image");
     press(menu,SDLK_ESCAPE);
+    SDL_Event escape{};
+    escape.key.keysym.sym=SDLK_ESCAPE;
+    escape.key.keysym.scancode=SDL_SCANCODE_ESCAPE;
+    escape.type=SDL_KEYDOWN;
+    check(!menu.handle(escape),"mission Escape down swallowed after closing F1");
+    escape.type=SDL_KEYUP;
+    check(!menu.handle(escape),"mission Escape up swallowed after closing F1");
     // A red collector and a separate additive marker share the same frame.
     // Only the selected emitter should contribute to the ship halo.
     for(int i=3;i<6;i++){

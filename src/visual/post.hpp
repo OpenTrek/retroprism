@@ -19,6 +19,7 @@ public:
     PostProcess &operator=(const PostProcess &)=delete;
     ~PostProcess();
     void begin(bool selectiveBloom=false,bool copyBackground=false);
+    unsigned sceneDepth()const{return textures[1];}
     void clearSelection();
     void flare(float x,float y,float depth);
     unsigned finish(unsigned mask,bool preview,bool emitted,int left=0);
