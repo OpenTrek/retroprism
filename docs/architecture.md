@@ -56,3 +56,65 @@ ctest --test-dir build --output-on-failure
 ```
 
 The tests use synthetic geometry and an in-memory texture. They navigate menu rows with keyboard events, verify each mask and compare pixels before, during and after activation. They also check page navigation, impact preview state and the global toggle. A synthetic flare drives the shield and particle tests. The adapter's contact detection is tested separately.
+
+## Planet rendering
+
+The viewer and game share the settings in `planet-filter.hpp`, sphere reconstruction in `planet-mesh.hpp` and the OpenGL material in `src/visual/planet-shader.hpp`. The adapter identifies known planet textures by their original content hash before PNG replacement. The original cloud layer has a separate key. Only depth-tested world geometry receives the new surface shader. The fleet, HUD and F1 menu keep their existing paths.
+
+The legacy draw contains projected triangles with reciprocal W. For a complete sphere, the adapter undoes perspective, estimates the center and radii from its bounds and packs normals into the unused vertex field. Optional CPU subdivision projects edge midpoints back onto the sphere and preserves UV seams. The level depends on screen size. Invalid geometry or an excessive vertex count falls back to the original draw. This approach assumes a single globe per draw. It needs no hardware tessellation. Both OpenGL 3.3 and 4.6 use the same effects.
+
+The shader estimates elevation from luminance and water from color. It integrates six density samples per fragment for moving clouds. The halo uses the far side of an expanded mesh with depth testing. These are visual approximations. They leave game physics and selection unchanged.
+
+| Reference | Adaptation |
+| --- | --- |
+| ARM Engine `2b35d38`, `modules/scene3d/include/nlow/planet.glsl` | Apply the daylight curve and material-dependent haze to mesh normals instead of a flat disk. |
+| ps2-native `0b1d905`, `src/shader_modules.cpp` and `include/ps2native/modules.hpp` | Combine independent material switches and adapt the GGX visibility term for water. |
+| umk3-3d `9a66c3c`, `engine/visor.c`, `engine/render/light3.c` and `tools/bake_material.py` | Compare lighting on the same mesh and estimate height from luminance in the shader, without offline baking. |
+
+These projects are development references. Building and running RetroPrism requires none of their files.
+
+## HD material path
+
+The Dominion Wars adapter matches Badland Moon, Earth and Sabre using hashes of the unmodified game uploads. The viewer uses their catalog groups. Only opaque depth-tested world draws are eligible. Material selection follows the approach in ps2-native's material24.cpp. A complete pack is validated before GPU upload. The color, tangent normal, packed roughness/metallic/occlusion/height and emission textures occupy four extra texture units. An optional external color variant replaces the first binding. The viewer binds the same shader only on side B.
+
+The shader adapts the derivative tangent frame from umk3-3d's skinshader.c and guards degenerate UVs. The viewer supplies vertex normals. The game reconstructs Sabre face normals from projected triangles. Earth and Badland Moon use the shared sphere fit. The height gradient follows ARM Engine's mesh.frag, and night lights adapt planetShade to a fixed UV mask. The GGX visibility term and animated water phases come from ps2-native's shader_modules.cpp. The glowing pixels also feed the existing emission buffer for bloom. No extra geometry passes or compute shaders are required.
+
+The baker preserves the original color alpha at nearest-neighbor coordinates. It estimates cavity occlusion from texture height rather than tracing mesh visibility. City lights are procedural. The external color map changes neither collision geometry nor the UV layout.
+
+Badland Moon uses the group 106 surface and the separate group 126 additive layer. The mineral mask controls warm reflection from exposed rock and the emission map approximates thermal fissures. The optional 4K cloud map is uploaded as one channel and replicated into RGB. It changes only the cloud color, preserving the original alpha and blend mode. The viewer keeps original clouds on side A.
+
+## Per-world rendering
+
+The viewer selects groups 106 and 102 by catalog ID. The game identifies the original upload before any PNG substitution. Both use the same profile loader, sphere fit and Canvas draw path. Per-world settings follow the game profile directory. The global lighting angle applies until a per-world module is enabled. A per-world replacement takes precedence over overlapping global effects (regolith over sunlight, ocean over water reflection, scattering over atmosphere, volume over clouds, GPU displacement over CPU relief and subdivision). Group 126 is still an independent additive shell. Ships and other planets keep their existing paths.
+
+The GLSL ports in `src/visual/orbit-shader.hpp` and `orbit-gpu.hpp` adapt the following WGSL sources from `fable-space-program` at `9490cae5`, under `src/render`.
+
+| Source | Adaptation |
+| --- | --- |
+| `terrain/shaders/lighting.ts` | Hapke opposition, phase and multiple scattering with fixed soil parameters |
+| `ocean/shaders/waterBrdf.ts` | Wind-dependent slope variance and dielectric reflection, assuming 6 m/s |
+| `atmosphere/shaders/model.ts` | Density profiles, phase functions and analytic segment integration in globe units |
+| `atmosphere/shaders/clouds.ts` | Periodic gradient noise and inverted Worley cells with fewer octaves, sampled along eight steps |
+| `core/post/tonemap.ts` | AgX matrices, contrast polynomial and saturation applied locally to the planet |
+
+The 3.3 path renders a 48³ RGBA8 volume one slice at a time into a temporary framebuffer. The 4.6 path can dispatch a compute shader to populate a 96³ immutable volume with extra high-frequency erosion. Each volume is generated on first use, mipmapped and cached per canvas. F9 uses the high-resolution volume for a second layer and any enabled lower clouds or shadows. The sampler uses unit 5.
+
+F10 evaluates equal-spaced triangle patches with a shared even level of 2, 4 or 6 based on the projected radius. The evaluation shader interpolates the archive UVs, projects interpolated normals onto the sphere and displaces screen positions using the height map or color luminance. This preserves the guest depth convention. The displayed triangle count is calculated from the patch level. Compute and tessellation are optional features introduced after 3.3. RetroPrism selects them together only on its 4.6 path.
+
+With tests enabled, `ctest` checks independent profiles, fallback and resets. The viewer's `--check PREFIX` runs per-switch pixel comparisons, checks that the archive side and full original view stay unchanged, and writes comparison images without saving preferences.
+
+## Sabre lighting
+
+The viewer selects the Sabre by catalog group 55. The game matches its source texture before any mod and tracks the texture handle only until the next upload. Lighting applies to opaque depth-tested world triangles. The adapter sets the light uniforms immediately before the Sabre draw and clears them immediately afterward. The shader uses the repeating 256-unit UV atlas and color differences to separate the two nacelle regions from hull markings. The original texture remains the mask source when a material pack supplies the color. Window groups use a stable UV hash. The three shader classes replace the existing highlights within their masks to limit clipping.
+
+For selective bloom, the renderer attaches a third RGBA16F color target on demand. Opaque fragments write either the selected radiance or zero, so nearer geometry occludes the emitters. Additive objects use the existing global emission target. The lighting pass samples three scales of the selected texture's mip chain and reduces the halo on highlights. The effect runs before the HUD. The viewer copies its background into the scene attachment and restricts the resolve to side B. No compute dispatch, global bloom setting or external texture is required.
+
+The GPU tests check that a separate additive marker stays unchanged and that the halo disappears after the feature is disabled. The viewer's `--check` also checks the individual switches, animated regions, intensity controls, archive isolation and switching to another ship.
+
+## Sabre geometry and diffuse transfer
+
+The adapter reads the four intact Sabre sections from the installation. It groups vertices at identical model-space positions for adjacency and retains separate UVs at texture seams. A shared quadratic offset bends each eligible edge according to its endpoint normals. Boundaries, edges with more than two incident faces and creases sharper than 60 degrees remain linear. The viewer rebuilds on level changes. The game builds once for the configured level. A static vertex buffer stores the result with precomputed light transfer attributes. The guest's 32-byte vertex packet stays unchanged.
+
+The game can reorder sections. The adapter identifies unambiguous triangles by their original UV triples and fits the four affine rows of the model-to-clip transform by least squares. It verifies screen coordinates, depth and reciprocal W against every submitted corner. Only a complete matching opaque draw with a uniform mission tint can use the new buffer. Failed fits use the submitted geometry. The viewer has a separate depth convention and uses its own vertex lighting. The renderer counts the replacement triangles in the overlay.
+
+Each receiving vertex integrates area, direction and facing over nearby triangular surfaces approximated as finite disks. The first directional moment is transformed into view space for a diffuse bounce estimate. Coverage attenuates ambient illumination. Separately, atlas samples are mapped to points on the original triangles and clustered by emitter type and model-space cell. Their distance and facing weights feed three light spill channels. The shader combines these with the current Sabre lighting settings before applying emitter highlights and selective bloom. This approximation omits visibility rays, multiple bounces and external occluders. All operations use CPU preprocessing and GLSL 3.30 vertex and fragment shaders.

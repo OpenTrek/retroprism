@@ -28,7 +28,15 @@ See the [Dominion Wars guide](games/dominion-wars/README.md) for the first missi
 
 ## Standalone model viewer
 
-Run `./viewer.sh` to inspect 14 worlds and 13 fleet models directly from the installed archive. Use the draggable divider to compare original and filtered textures. [Viewer controls and filter settings](games/dominion-wars/README.md#model-viewer) explain how to apply a planet filter to the game.
+Run `./viewer.sh` to inspect 14 worlds and 13 fleet models directly from the installed archive. Drag the divider to compare the original surface with your preview. On the planet effects panel, F1–F7 toggle sunlight, atmosphere, clouds, water reflections, displacement, surface detail and subdivision. Press G to apply the preview to planets at the next game launch. See the [viewer controls and planet settings](games/dominion-wars/README.md#model-viewer).
+
+On Badland Moon and Earth, press P to edit [planet modules](games/dominion-wars/README.md#planet-modules). Each world saves its own sunlight and effects. Eight switches work on OpenGL 3.3. The 4.6 path adds compute-generated high clouds or dust and hardware tessellation. Press O to isolate the original archive model and textures.
+
+On Sabre, press I for [ship lighting](games/dominion-wars/README.md#sabre-lighting) and V for a bow view. The Bussard collectors, warp grilles, windows and selective bloom each have a switch and intensity control. G saves the lighting profile independently of the HD material. All four effects support OpenGL 3.3.
+
+Press J on Sabre for [hull geometry and indirect lighting](games/dominion-wars/README.md#sabre-hull). Choose from three subdivision levels, adjust smooth normals, diffuse bounce and colored light spill, then press G to save the hull profile. Press W to inspect the original and subdivided mesh side by side. The same path runs on OpenGL 3.3 and 4.6.
+
+Badland Moon, Earth and Sabre have independent HD materials. On each model, T enables seven maps, K selects an optional external 4K color texture and G saves that model for the next launch. On Badland Moon and Earth, H switches panels. See [HD materials](games/dominion-wars/README.md#hd-materials) for the file layout and controls.
 
 ## Development
 

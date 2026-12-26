@@ -13,7 +13,17 @@ void main(){
 })";
 
 constexpr char shade[]=R"(
-uniform sampler2D scene,depthMap,lightMap;
+uniform sampler2D scene,depthMap,lightMap,selection;
+uniform bool selective;
+// Offset mip samples soften the block boundaries around small point lights.
+vec3 spread(vec2 uv,vec2 px,float level){
+    vec2 d=px*exp2(level)*.52;
+    vec3 sum=textureLod(selection,uv,level).rgb*2.;
+    sum+=textureLod(selection,uv+d,level).rgb+textureLod(selection,uv-d,level).rgb;
+    d.x=-d.x;
+    sum+=textureLod(selection,uv+d,level).rgb+textureLod(selection,uv-d,level).rgb;
+    return sum/6.;
+}
 uniform bool nebula,ao,bloom,dynamicLight,shield,hdr;
 uniform float seconds;
 uniform vec4 hit;
@@ -69,6 +79,11 @@ void main(){
         vec3 halo=.48*textureLod(lightMap,uv,2.).rgb+.35*textureLod(lightMap,uv,4.).rgb
                  +.30*textureLod(lightMap,uv,5.).rgb;
         c+=halo;
+    }
+    if(selective){
+        vec3 halo=.52*spread(uv,px,1.6)+.74*spread(uv,px,3.1)+.8*spread(uv,px,4.55);
+        // Retain lens highlights at the center of bright emitters.
+        c+=halo*(1.-.92*clamp(c,0.,1.));
     }
     if(dynamicLight && z<.9999){
         vec3 incident=textureLod(lightMap,uv,5.).rgb+textureLod(lightMap,uv,6.).rgb;
@@ -189,28 +204,57 @@ PostProcess::PostProcess(const Context &ctx,int w,int h,int worldHeight)
     glBindFramebuffer(GL_FRAMEBUFFER,0);
 }
 PostProcess::~PostProcess(){
+    glDeleteTextures(1,&selected);
     glDeleteTextures(4,textures);
     glDeleteFramebuffers(1,&scene);
     glDeleteFramebuffers(1,&intermediate);
     for(auto p:{lighting,resolve,particles})glDeleteProgram(p);
 }
-void PostProcess::begin(){
+void PostProcess::begin(bool selectiveBloom,bool copyBackground){
+    selective=selectiveBloom;
     auto now=SDL_GetPerformanceCounter();
     if(last)age+=float(double(now-last)/SDL_GetPerformanceFrequency());
     last=now;
     glGetIntegerv(GL_CURRENT_PROGRAM,&previous);
     glBindFramebuffer(GL_FRAMEBUFFER,scene);
+    if(selective&&!selected){
+        glGenTextures(1,&selected);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,selected);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA16F,width,height,0,GL_RGBA,GL_FLOAT,nullptr);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT2,GL_TEXTURE_2D,selected,0);
+        check();
+    }
+    GLenum targets[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1,GL_COLOR_ATTACHMENT2};
+    glDrawBuffers(selective?3:2,targets);
     glDisable(GL_SCISSOR_TEST);
     glDepthMask(GL_TRUE);
     glClearColor(0,0,0,0);
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    if(copyBackground){
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+        glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        glBlitFramebuffer(0,0,width,height,0,0,width,height,GL_COLOR_BUFFER_BIT,GL_NEAREST);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,scene);
+        glDrawBuffers(selective?3:2,targets);
+    }
     glEnable(GL_SCISSOR_TEST);
+}
+void PostProcess::clearSelection(){
+    if(selective){
+        const float zero[]={0,0,0,0};
+        glClearBufferfv(GL_COLOR,2,zero);
+    }
 }
 void PostProcess::flare(float x,float y,float depth){
     if(age<.75f||x<0||x>=width||y<bottom||y>=height||!(depth>0&&depth<1))return;
     hitX=x; hitY=y; hitDepth=depth; age=0;
 }
-unsigned PostProcess::finish(unsigned mask,bool preview,bool emitted){
+unsigned PostProcess::finish(unsigned mask,bool preview,bool emitted,int left){
     float seconds=SDL_GetTicks()*.001f;
     float hit[]={hitX,hitY,hitDepth,age};
     if(preview){
@@ -237,6 +281,13 @@ unsigned PostProcess::finish(unsigned mask,bool preview,bool emitted){
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
         glGenerateMipmap(GL_TEXTURE_2D);
     }
+    uniform(lighting,"selective",selective);
+    uniform(lighting,"selection",3);
+    if(selective){
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D,selected);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
     uniform(lighting,"scene",0);
     uniform(lighting,"depthMap",1);
     uniform(lighting,"lightMap",2);
@@ -252,7 +303,7 @@ unsigned PostProcess::finish(unsigned mask,bool preview,bool emitted){
     glActiveTexture(GL_TEXTURE0);
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glEnable(GL_SCISSOR_TEST);
-    glScissor(0,bottom,width,height-bottom);
+    glScissor(left,bottom,width-left,height-bottom);
     glUseProgram(resolve);
     glBindTexture(GL_TEXTURE_2D,textures[3]);
     uniform(resolve,"options",mask/FXAA);

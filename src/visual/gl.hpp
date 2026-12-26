@@ -2,6 +2,9 @@
 #include <SDL.h>
 #include <cstdint>
 #include <string>
+#include <memory>
+#include <array>
+#include "hull.hpp"
 
 namespace retro::gl {
 // Desktop OpenGL. The caller owns the window and the SDL video lifetime.
@@ -39,17 +42,45 @@ enum Flags : unsigned {
 };
 constexpr unsigned Material = Detail|Linear|Fill|Contrast|Saturation|Metal|Normal;
 constexpr unsigned Post = FXAA|CAS|Bloom|HDR|Light|AO|Nebula|Shield|Sparks;
+struct Maps {unsigned texture[4]{};};
+struct Planet {
+    unsigned first=0,count=0,mask=0;
+    int kind=0;
+    float radiusX=0,radiusY=0,angle=0;
+    unsigned orbit=0;
+    int subdivision()const{return radiusY>340?6:radiusY>85?4:2;}
+    unsigned triangles()const{
+        int n=subdivision();
+        return count/3*((orbit&512)?3*n*n/2:1);
+    }
+};
 class Canvas {
     Context &ctx;
     unsigned vao = 0, buffer = 0, shader = 0;
+    bool patches;
+    std::unique_ptr<Canvas> tess;
+    unsigned weather[2]{};
+    int orbitMask,weatherUnit;
+    int frameWidth=0,frameHeight=0;
+    int materialFlags=0;
     int textured, usage, effects, additive;
+    int hullMode,hullRows,hullCenter,hullTint,hullFactors;
+    int hdMask,hdUnits[4],shipLevels,shipTime;
+    int planetMask,planetKind,planetRadius,sunAngle,planetTime;
   public:
-    explicit Canvas(Context &context);
+    explicit Canvas(Context &context,bool usePatches=false);
     ~Canvas();
     Canvas(const Canvas &) = delete;
     Canvas &operator=(const Canvas &) = delete;
     // Upload once per frame. Draw ranges retain submission order.
     void begin(const Point *points, size_t count, int width, int height);
     void draw(unsigned first, unsigned count, unsigned texture, unsigned flags);
+    void material(const Maps &maps,unsigned mask,bool world,bool viewNormals=false);
+    void endMaterial();
+    void hull(const HullMesh &mesh,const HullPose &pose,const std::array<float,3> &factors,
+              unsigned texture,unsigned flags);
+    void shipLights(const std::array<float,4> &levels,float seconds);
+    const Context &context()const{return ctx;}
+    void globe(const Planet &planet,unsigned texture,unsigned flags,float seconds);
 };
 } // namespace retro::gl

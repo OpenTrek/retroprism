@@ -11,6 +11,7 @@ class Mods {
 public:
     Mods();
     // Source pixels are canonical RGBA8. Never change guest memory.
+    static std::string keyOf(const std::vector<uint32_t> &pixels,int width,int height);
     bool replace(std::vector<uint32_t> &pixels, int &width, int &height, std::string *sourceKey=nullptr);
 };
 }

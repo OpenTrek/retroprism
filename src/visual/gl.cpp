@@ -1,4 +1,12 @@
 #include "gl.hpp"
+#include "orbit-shader.hpp"
+#include "orbit-gpu.hpp"
+#include <initializer_list>
+#include <utility>
+#include "planet-shader.hpp"
+#include "material-shader.hpp"
+#include "ship-shader.hpp"
+#include "hull-shader.hpp"
 #define GL_GLEXT_PROTOTYPES
 #include <GL/glcorearb.h>
 #include <stdexcept>
@@ -38,14 +46,14 @@ Context::~Context() { SDL_GL_DeleteContext(handle); }
 void Context::activate() {
     if (SDL_GL_MakeCurrent(window, handle)) throw std::runtime_error(SDL_GetError());
 }
-unsigned Context::program(const char *vert, const char *frag) const {
+static GLuint linkStages(int version,std::initializer_list<std::pair<GLenum,const char*>> stages){
     const char *prefix = version >= 46 ? "#version 460 core\n" : "#version 330 core\n";
     GLuint p = glCreateProgram();
     char log[2048]{};
     GLint ok;
-    for (auto type : {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER}) {
+    for (auto [type,source] : stages) {
         GLuint shader = glCreateShader(type);
-        const char *src[] = {prefix, type == GL_VERTEX_SHADER ? vert : frag};
+        const char *src[] = {prefix, source};
         glShaderSource(shader, 2, src, nullptr);
         glCompileShader(shader);
         glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
@@ -63,6 +71,66 @@ unsigned Context::program(const char *vert, const char *frag) const {
     }
     return p;
 }
+unsigned Context::program(const char *vert,const char *frag) const {
+    return linkStages(version,{{GL_VERTEX_SHADER,vert},{GL_FRAGMENT_SHADER,frag}});
+}
+// This pass runs once per volume, with the canvas VAO already bound.
+static void fillWeather(int version,bool compute,unsigned texture){
+    const int size=compute?96:48;
+    glBindTexture(GL_TEXTURE_3D,texture);
+    if(compute)glTexStorage3D(GL_TEXTURE_3D,7,GL_RGBA8,size,size,size);
+    else glTexImage3D(GL_TEXTURE_3D,0,GL_RGBA8,size,size,size,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+    glTexParameteri(GL_TEXTURE_3D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    GLint oldProgram;
+    glGetIntegerv(GL_CURRENT_PROGRAM,&oldProgram);
+    std::string source=std::string(noiseSource)+(compute?generateVolume:generateSlice);
+    if(compute){
+        GLuint program=linkStages(version,{{GL_COMPUTE_SHADER,source.c_str()}});
+        glUseProgram(program);
+        glBindImageTexture(0,texture,0,GL_TRUE,0,GL_WRITE_ONLY,GL_RGBA8);
+        glDispatchCompute(size/4,size/4,size/4);
+        glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT|GL_TEXTURE_FETCH_BARRIER_BIT);
+        glBindImageTexture(0,0,0,GL_TRUE,0,GL_WRITE_ONLY,GL_RGBA8);
+        glDeleteProgram(program);
+    }else{
+        const char *triangle=R"(
+            void main(){
+                vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+                gl_Position=vec4(p*2.-1.,0.,1.);
+            })";
+        GLuint program=linkStages(version,{{GL_VERTEX_SHADER,triangle},{GL_FRAGMENT_SHADER,source.c_str()}});
+        GLint previous,viewport[4],polygon[2];
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&previous);
+        glGetIntegerv(GL_VIEWPORT,viewport);
+        glGetIntegerv(GL_POLYGON_MODE,polygon);
+        bool scissor=glIsEnabled(GL_SCISSOR_TEST),blend=glIsEnabled(GL_BLEND);
+        bool depth=glIsEnabled(GL_DEPTH_TEST),cull=glIsEnabled(GL_CULL_FACE);
+        glDisable(GL_SCISSOR_TEST);glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);
+        glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
+        GLuint fbo;
+        glGenFramebuffers(1,&fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,fbo);
+        glViewport(0,0,size,size);
+        glUseProgram(program);
+        int layer=glGetUniformLocation(program,"layer");
+        for(int z=0;z<size;z++){
+            glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,texture,0,z);
+            glUniform1f(layer,z);
+            glDrawArrays(GL_TRIANGLES,0,3);
+        }
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,previous);
+        glDeleteFramebuffers(1,&fbo);
+        glDeleteProgram(program);
+        glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);
+        glPolygonMode(GL_FRONT_AND_BACK,polygon[0]);
+        if(scissor)glEnable(GL_SCISSOR_TEST);
+        if(blend)glEnable(GL_BLEND);
+        if(depth)glEnable(GL_DEPTH_TEST);
+        if(cull)glEnable(GL_CULL_FACE);
+    }
+    glUseProgram(oldProgram);
+    glGenerateMipmap(GL_TEXTURE_3D);
+}
 void Context::upload(unsigned buffer, const void *data, size_t bytes) const {
     if (version >= 45) glNamedBufferData(buffer, bytes, data, GL_STREAM_DRAW);
     else {
@@ -76,22 +144,41 @@ void Context::readBGRA(unsigned char *out, int w, int h) const {
     for (int i = 0; i < h / 2; ++i)
         std::swap_ranges(out + i*stride, out + (i+1)*stride, out + (h-i-1)*stride);
 }
-Canvas::Canvas(Context &context) : ctx(context) {
-    shader = ctx.program(R"(
+Canvas::Canvas(Context &context,bool usePatches) : ctx(context),patches(usePatches) {
+    std::string vertex=std::string(R"(
 layout(location=0) in vec4 p;
 layout(location=1) in vec4 color;
 layout(location=2) in vec2 uv;
+layout(location=3) in vec3 packedNormal;
+uniform int planetMask;
+uniform sampler2D image;
+uniform vec2 planetRadius;
+out vec3 globeNormal;
 uniform vec2 extent;
 out vec2 coord;
 noperspective out vec2 projection;
 noperspective out vec4 tint;
+)")+ (patches?"":hullVertex) + R"(
 void main(){
+#ifndef PATCHES
+    if(hullMode!=0){placeHull();return;}
+#endif
     vec2 xy = p.xy / extent * vec2(2,-2) + vec2(-1,1);
+    globeNormal=(packedNormal*255.-128.)/127.;
+    if((planetMask&144)!=0){
+        float expansion=.057;
+        if((planetMask&128)==0){
+            float height=dot(textureLod(image,uv,0.).rgb,vec3(.2126,.7152,.0722));
+            expansion=(height-.33)*.030;
+        }
+        xy+=2.*globeNormal.xy*planetRadius*expansion/extent;
+    }
     gl_Position = vec4(xy, 2*p.z-1, 1) / (p.w==0 ? 1 : p.w);
     projection = xy;
     coord = uv;
     tint = color.bgra;
-})", R"(
+})";
+    std::string fragment=std::string(R"(
 in vec2 coord;
 noperspective in vec2 projection;
 noperspective in vec4 tint;
@@ -102,6 +189,7 @@ uniform bool additive;
 layout(location=0) out vec4 result;
 layout(location=1) out vec4 emission;
 
+)")+planetFragment+materialFragment+orbitFragment+shipFragment+(patches?"":hullFragment)+R"(
 // Reconstruct view-space triangles from reciprocal W. The old protocol has
 // no tangent frame, so derive one per fragment from position and UV gradients.
 vec3 surface(vec3 rgb,vec3 albedo){
@@ -120,7 +208,7 @@ vec3 surface(vec3 rgb,vec3 albedo){
         float det=a.y*b.x-a.x*b.y;
         vec2 stepUV=1./vec2(textureSize(image,0));
         vec2 h=vec2(0);
-        const vec3 gray=vec3(.299,.587,.114);
+        const vec3 gray=vec3(.2126,.7152,.0722);
         h.x=dot(gray,texture(image,coord+vec2(stepUV.x,0)).rgb-texture(image,coord-vec2(stepUV.x,0)).rgb);
         h.y=dot(gray,texture(image,coord+vec2(0,stepUV.y)).rgb-texture(image,coord-vec2(0,stepUV.y)).rgb);
         if(abs(det)>1e-14 && length(u)>0. && length(w)>0.){
@@ -164,6 +252,7 @@ vec4 sampleColor(){
 }
 void main(){
     vec4 t = textured ? sampleColor() : vec4(1);
+    if((hdMask&1)!=0&&planetMask!=128)t.rgb=texture(hdColor,coord).rgb;
     if(t.a == 0) discard;
     if ((effects & 2) != 0 && t.a < .5) discard;
     if ((effects & 1) != 0 && textured) {
@@ -174,7 +263,7 @@ void main(){
         if (avg.a > .99) t.rgb=clamp(t.rgb+clamp((t.rgb-avg.rgb)*.45,-.06,.06),0.,1.);
     }
     result = tint * t;
-    emission = additive ? vec4(result.rgb*smoothstep(.18,.62,max(result.r,max(result.g,result.b))),result.a) : vec4(0.);
+    emission = additive && planetMask==0 ? vec4(result.rgb*smoothstep(.18,.62,max(result.r,max(result.g,result.b))),result.a) : vec4(0.);
     // Fade material lighting before the distant sky geometry.
     if((effects & 96)!=0){
         float farField=smoothstep(.995,.999,gl_FragCoord.z);
@@ -186,21 +275,55 @@ void main(){
         float luma = dot(result.rgb,vec3(.2126,.7152,.0722));
         result.rgb = mix(vec3(luma),result.rgb,1.3);
     }
-})");
+    if(planetMask!=0)result.rgb=shadeGlobe(result.rgb,t.rgb);
+    if(hdMask!=0&&planetMask!=128)result.rgb=materialLight(result.rgb,t.rgb);
+    if(orbitMask!=0)result.rgb=orbitalLight(result.rgb,t.rgb);
+#ifndef PATCHES
+    if(hullMode!=0)shadeHull(t.rgb);
+#endif
+    selectedLight=vec4(0);
+    if(any(greaterThan(shipLights,vec4(0))))lightShip();
+})";
+    if(patches){
+        fragment="#define PATCHES\n"+fragment;
+        vertex="#define PATCHES\n#define coord vCoord\n#define globeNormal vNormal\n#define tint vTint\n"+vertex;
+        shader=linkStages(ctx.version,{{GL_VERTEX_SHADER,vertex.c_str()},{GL_TESS_EVALUATION_SHADER,patchEval},
+                                       {GL_FRAGMENT_SHADER,fragment.c_str()}});
+    }else shader=ctx.program(vertex.c_str(),fragment.c_str());
+    orbitMask=glGetUniformLocation(shader,"orbitMask");
+    weatherUnit=glGetUniformLocation(shader,"weather");
+    hullMode=glGetUniformLocation(shader,"hullMode");
+    hullRows=glGetUniformLocation(shader,"hullRows[0]");
+    hullCenter=glGetUniformLocation(shader,"hullCenter");
+    hullTint=glGetUniformLocation(shader,"hullTint");
+    hullFactors=glGetUniformLocation(shader,"hullFactors");
+    shipLevels=glGetUniformLocation(shader,"shipLights");
+    shipTime=glGetUniformLocation(shader,"shipTime");
+    hdMask=glGetUniformLocation(shader,"hdMask");
+    const char *units[]={"hdColor","hdNormal","hdSurface","hdEmission"};
+    for(int i=0;i<4;i++)hdUnits[i]=glGetUniformLocation(shader,units[i]);
+    planetMask=glGetUniformLocation(shader,"planetMask");
+    planetKind=glGetUniformLocation(shader,"planetKind");
+    planetRadius=glGetUniformLocation(shader,"planetRadius");
+    sunAngle=glGetUniformLocation(shader,"sunAngle");
+    planetTime=glGetUniformLocation(shader,"planetTime");
     additive = glGetUniformLocation(shader,"additive");
     effects = glGetUniformLocation(shader,"effects");
     textured = glGetUniformLocation(shader, "textured");
     usage = glGetUniformLocation(shader, "extent");
+    if(patches)return; // The patch program shares its parent's vertex stream.
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
     glGenBuffers(1, &buffer);
     glBindBuffer(GL_ARRAY_BUFFER, buffer);
-    for (unsigned i=0; i<3; ++i) glEnableVertexAttribArray(i);
+    for (unsigned i=0; i<4; ++i) glEnableVertexAttribArray(i);
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Point), nullptr);
     glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Point), (void*)offsetof(Point,color));
+    glVertexAttribPointer(3, 3, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Point), (void*)offsetof(Point,spare));
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Point), (void*)offsetof(Point,u));
 }
 Canvas::~Canvas() {
+    glDeleteTextures(2,weather);
     glDeleteBuffers(1, &buffer);
     glDeleteVertexArrays(1, &vao);
     glDeleteProgram(shader);
@@ -209,6 +332,8 @@ void Canvas::begin(const Point *points, size_t count, int width, int height) {
     glBindVertexArray(vao);
     ctx.upload(buffer, points, count * sizeof(Point));
     glUseProgram(shader);
+    frameWidth=width;frameHeight=height;
+    glUniform1i(weatherUnit,5);
     glUniform2f(usage, width, height);
     glActiveTexture(GL_TEXTURE0);
     glDepthFunc(GL_LEQUAL);
@@ -237,6 +362,104 @@ void Canvas::draw(unsigned first, unsigned count, unsigned texture, unsigned fla
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flags & ClampU ? GL_CLAMP_TO_EDGE : GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, flags & ClampV ? GL_CLAMP_TO_EDGE : GL_REPEAT);
     }
-    glDrawArrays(flags & Lines ? GL_LINES : GL_TRIANGLES, first, count);
+    glDrawArrays(patches ? GL_PATCHES : flags & Lines ? GL_LINES : GL_TRIANGLES, first, count);
+}
+void Canvas::material(const Maps &maps,unsigned mask,bool world,bool viewNormals){
+    materialFlags=mask|(world?128:0)|(viewNormals?256:0);
+    glUniform1i(hdMask,materialFlags);
+    for(int i=0;i<4;i++){
+        glActiveTexture(GL_TEXTURE1+i);
+        glBindTexture(GL_TEXTURE_2D,maps.texture[i]);
+        glUniform1i(hdUnits[i],1+i);
+    }
+    glActiveTexture(GL_TEXTURE0);
+}
+HullMesh::~HullMesh(){
+    glDeleteBuffers(1,&buffer);
+    glDeleteVertexArrays(1,&vao);
+}
+void HullMesh::upload(const std::vector<HullVertex> &vertices){
+    GLint previousVAO,previousBuffer;
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&previousVAO);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&previousBuffer);
+    if(!vao)glGenVertexArrays(1,&vao);
+    if(!buffer)glGenBuffers(1,&buffer);
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER,buffer);
+    count=vertices.size();
+    glBufferData(GL_ARRAY_BUFFER,vertices.size()*sizeof(HullVertex),vertices.data(),GL_STATIC_DRAW);
+    auto attr=[](unsigned location,int size,size_t offset){
+        glEnableVertexAttribArray(location);
+        glVertexAttribPointer(location,size,GL_FLOAT,GL_FALSE,sizeof(HullVertex),reinterpret_cast<void*>(offset));
+    };
+    attr(0,3,offsetof(HullVertex,position));
+    attr(2,2,offsetof(HullVertex,uv));
+    attr(3,3,offsetof(HullVertex,normal));
+    attr(4,3,offsetof(HullVertex,flatNormal));
+    attr(5,4,offsetof(HullVertex,bounce));
+    attr(6,3,offsetof(HullVertex,lamps));
+    attr(7,3,offsetof(HullVertex,original));
+    glBindVertexArray(previousVAO);
+    glBindBuffer(GL_ARRAY_BUFFER,previousBuffer);
+}
+void Canvas::hull(const HullMesh &mesh,const HullPose &pose,const std::array<float,3> &factors,
+                  unsigned texture,unsigned flags){
+    glBindVertexArray(mesh.vao);
+    glUniform4fv(hullRows,4,pose.rows[0]);
+    glUniform2fv(hullCenter,1,pose.center);
+    glUniform3fv(hullTint,1,pose.tint);
+    glUniform3fv(hullFactors,1,factors.data());
+    glUniform1i(hullMode,pose.viewer?1:2);
+    if(materialFlags&&factors[0]>0)glUniform1i(hdMask,materialFlags|256);
+    draw(0,mesh.count,texture,flags);
+    if(materialFlags)glUniform1i(hdMask,materialFlags);
+    glUniform1i(hullMode,0);
+    glBindVertexArray(vao);
+}
+void Canvas::shipLights(const std::array<float,4> &levels,float seconds){
+    glUniform4fv(shipLevels,1,levels.data());
+    glUniform1f(shipTime,seconds);
+}
+void Canvas::endMaterial(){materialFlags=0;glUniform1i(hdMask,0);}
+void Canvas::globe(const Planet &p,unsigned texture,unsigned flags,float seconds){
+    if(!patches&&(p.orbit&(4|16|256))){
+        bool compute=ctx.version>=46&&(p.orbit&256);
+        auto &volume=weather[compute];
+        glActiveTexture(GL_TEXTURE5);
+        if(!volume){
+            glGenTextures(1,&volume);
+            fillWeather(ctx.version,compute,volume);
+        }else glBindTexture(GL_TEXTURE_3D,volume);
+        glActiveTexture(GL_TEXTURE0);
+    }
+    if(!patches&&ctx.version>=46&&(p.orbit&512)){
+        if(!tess)tess=std::make_unique<Canvas>(ctx,true);
+        glUseProgram(tess->shader);
+        glUniform2f(tess->usage,frameWidth,frameHeight);
+        glUniform1i(tess->weatherUnit,5);
+        glUniform1i(tess->hdMask,materialFlags);
+        for(int i=0;i<4;i++)glUniform1i(tess->hdUnits[i],1+i);
+        // All edges share a level to prevent cracks between adjacent patches.
+        float n=float(p.subdivision()),levels[]={n,n,n,n};
+        glPatchParameteri(GL_PATCH_VERTICES,3);
+        glPatchParameterfv(GL_PATCH_DEFAULT_OUTER_LEVEL,levels);
+        glPatchParameterfv(GL_PATCH_DEFAULT_INNER_LEVEL,levels);
+        tess->globe(p,texture,flags,seconds);
+        glUseProgram(shader);
+        return;
+    }
+    glUniform1i(orbitMask,p.orbit);
+    glUniform2f(planetRadius,p.radiusX,p.radiusY);
+    glUniform1f(sunAngle,p.angle);
+    glUniform1f(planetTime,seconds);
+    glUniform1i(planetKind,p.kind);
+    glUniform1i(planetMask,p.mask);
+    draw(p.first,p.count,texture,flags);
+    if((p.mask|p.orbit)&2){
+        glUniform1i(planetMask,128);
+        draw(p.first,p.count,texture,Depth|Add|(flags&(Linear|Mipmapped|Cubic)));
+    }
+    glUniform1i(orbitMask,0);
+    glUniform1i(planetMask,0);
 }
 } // namespace retro::gl

@@ -7,17 +7,22 @@
 namespace retro {
 Mods::Mods() : root(std::getenv("DW_MODS") ? std::getenv("DW_MODS") : ""),
                inventory(std::getenv("DW_INVENTORY") != nullptr) {}
-bool Mods::replace(std::vector<uint32_t> &pixels, int &w, int &h, std::string *sourceKey) {
-    if (root.empty() && !inventory && !sourceKey) return false;
+std::string Mods::keyOf(const std::vector<uint32_t> &pixels,int w,int h){
     unsigned char digest[SHA256_DIGEST_LENGTH];
     if (!SHA256(reinterpret_cast<const unsigned char *>(pixels.data()),pixels.size()*4,digest))
-        return false;
+        return {};
     std::string key=std::to_string(w)+"x"+std::to_string(h)+"-";
     static constexpr char hex[]="0123456789abcdef";
     for (unsigned char c : digest) {
         key+=hex[c>>4];
         key+=hex[c&15];
     }
+    return key;
+}
+bool Mods::replace(std::vector<uint32_t> &pixels, int &w, int &h, std::string *sourceKey) {
+    if (root.empty() && !inventory && !sourceKey) return false;
+    auto key=keyOf(pixels,w,h);
+    if(key.empty())return false;
     if(sourceKey)*sourceKey=key;
     if (inventory && seen.insert(key).second) std::fprintf(stderr,"TEXTURE %s\n",key.c_str());
     if (root.empty()) return false;

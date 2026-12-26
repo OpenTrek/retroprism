@@ -144,6 +144,39 @@ static void test(SDL_Window *win,int version){
     check(!menu.previewHit(),"preview left running");
     check(frame()==baseline,"all off image");
     press(menu,SDLK_ESCAPE);
+    // A red collector and a separate additive marker share the same frame.
+    // Only the selected emitter should contribute to the ship halo.
+    for(int i=3;i<6;i++){
+        v[i].u=13.f/256;v[i].v=237.f/256;
+    }
+    unsigned red=0xff0000ff;
+    glBindTexture(GL_TEXTURE_2D,texture);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,&red);
+    auto lightingFrame=[&](bool enabled){
+        canvas.begin(v,9,800,600);
+        post.begin(enabled);
+        glScissor(0,277,w,803);
+        canvas.shipLights({1,0,0,enabled?1.f:0.f},.3f);
+        canvas.draw(3,3,texture,solid);
+        canvas.shipLights({},0);
+        canvas.draw(6,3,0,Depth|Add);
+        post.finish(0,false,true);
+        std::vector<unsigned> out(w*h);
+        ctx.readBGRA(reinterpret_cast<unsigned char*>(out.data()),w,h);
+        check(!glGetError(),"ship bloom GL error");
+        return out;
+    };
+    auto plain=lightingFrame(false),lit=lightingFrame(true);
+    int halo=0;
+    for(int y=450;y<615;y++)for(int x=665;x<1170;x++){
+        size_t i=y*w+x;
+        if(lit[i]!=plain[i]){
+            check(x>840,"unselected marker caused ship bloom");
+            if(!(plain[i]&0xffffff))halo++;
+        }
+    }
+    check(halo>100,"no collector bloom outside the mesh");
+    check(plain==lightingFrame(false),"selection leaked into the next frame");
     glDeleteTextures(1,&texture);
 }
 int main(int argc,char **argv){

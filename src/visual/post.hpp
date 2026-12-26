@@ -8,6 +8,8 @@ class PostProcess {
     int width,height,bottom;
     unsigned scene=0,intermediate=0,textures[4]{};
     unsigned lighting=0,resolve=0,particles=0;
+    unsigned selected=0;
+    bool selective=false;
     int previous=0;
     float hitX=0,hitY=0,hitDepth=0,age=2;
     Uint64 last=0;
@@ -16,8 +18,9 @@ public:
     PostProcess(const PostProcess &)=delete;
     PostProcess &operator=(const PostProcess &)=delete;
     ~PostProcess();
-    void begin();
+    void begin(bool selectiveBloom=false,bool copyBackground=false);
+    void clearSelection();
     void flare(float x,float y,float depth);
-    unsigned finish(unsigned mask,bool preview,bool emitted);
+    unsigned finish(unsigned mask,bool preview,bool emitted,int left=0);
 };
 }
