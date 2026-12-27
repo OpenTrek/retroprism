@@ -14,7 +14,7 @@ class Context {
   public:
     int version = 0;
     std::string device;
-    explicit Context(SDL_Window *win, int ceiling = 46);
+    explicit Context(SDL_Window *win, int ceiling = 46, bool compatibility = false);
     ~Context();
     Context(const Context &) = delete;
     Context &operator=(const Context &) = delete;

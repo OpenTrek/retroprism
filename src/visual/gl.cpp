@@ -15,13 +15,13 @@
 #include <vector>
 
 namespace retro::gl {
-Context::Context(SDL_Window *win, int ceiling) : window(win) {
+Context::Context(SDL_Window *win, int ceiling, bool compatibility) : window(win) {
     if (!win) throw std::runtime_error(SDL_GetError());
     int major = 2, minor = 1, profile = 0;
     SDL_GL_GetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, &major);
     SDL_GL_GetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, &minor);
     SDL_GL_GetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, &profile);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, compatibility ? SDL_GL_CONTEXT_PROFILE_COMPATIBILITY : SDL_GL_CONTEXT_PROFILE_CORE);
     for (int v : {46, 45, 43, 41, 33}) {
         if (v > ceiling) continue;
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, v / 10);

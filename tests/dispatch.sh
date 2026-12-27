@@ -49,6 +49,25 @@ $game/mods
 [[ $(DW_MODS="$tmp/my pack" "$game/launch.sh") == "$tmp/my pack" ]]
 [[ $("$root/viewer.sh" --check "two words") == '2|--check|two words' ]]
 
+# Older profiles need the new adapter without re-extracting the installation.
+mkdir -p "$game/src" "$run/saves"
+echo existing >"$run/saves/campaign.sav"
+touch "$tmp/USA disc.bin"
+touch -d '2002-01-01' "$game/src/save.h"
+touch -d '2001-01-01' "$run/dominion"
+cat > "$game/prepare.py" <<'STUB'
+from pathlib import Path
+import sys
+_, image, run, flag = sys.argv
+assert Path(image).name == 'USA disc.bin' and flag == '--update-runtime'
+assert (Path(run)/'saves/campaign.sav').read_text() == 'existing\n'
+(Path(run)/'dominion').touch()
+STUB
+[[ $(DW_BIN="$tmp/unavailable" "$root/launch.sh" 2>/dev/null) == "$game/mods" ]]
+[[ "$game/src/save.h" -nt "$run/dominion" ]]
+[[ $(DW_BIN="$tmp/USA disc.bin" "$root/launch.sh") == "$game/mods" ]]
+[[ ! "$game/src/save.h" -nt "$run/dominion" ]]
+
 mkdir "$root/games/second"
 cat > "$root/games/second/launch.sh" <<'STUB'
 #!/bin/bash

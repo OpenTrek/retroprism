@@ -22,6 +22,8 @@
 
 **Dominion Wars (USA 1.01)** is the first supported game. Its [adapter](games/dominion-wars/src/) runs the original x86 simulation without Wine or Proton and passes the scene to RetroPrism for rendering. [Help bring another game to Linux.](#add-a-game)
 
+**[Star Trek: Legacy (USA 1.0)](games/star-trek-legacy/)** is an experimental second profile. Use `./launch.sh --game star-trek-legacy` to start the original campaign or play a local skirmish on Linux with 3D graphics and audio. The default shortcuts still select Dominion Wars.
+
 ## Play Dominion Wars
 
 You'll need **Linux x86-64 with i386 support**, an X11 display, OpenGL 3.3 or later and **your own USA 1.01 disc image**. Install the [build dependencies](games/dominion-wars/README.md#requirements) first, then replace the example BIN path below.
@@ -45,7 +47,7 @@ With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/
 **First mission** · New Game → Federation Alliance Missions → Fleet Setup → Sabre → Captain → Monique Bilecki → Launch Fleet
 
 > [!NOTE]
-> We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Saves, multiplayer and video playback are unavailable. [Read the game guide](games/dominion-wars/README.md).
+> Use **Esc → Save Game** for a manual save and **Load Game** to resume a [saved game or autosave](games/dominion-wars/README.md#saved-games). We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Multiplayer and video playback are unavailable.
 
 ## Before and after
 

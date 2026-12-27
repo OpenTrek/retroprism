@@ -10,6 +10,16 @@ static void check(bool test,const char *what){
 }
 
 int main(){
+    std::vector<uint16_t> words(65536);
+    for(unsigned i=0;i<words.size();++i)words[i]=i;
+    std::vector<uint32_t> expanded;
+    hud::expandTextLayer(words,expanded);
+    check(expanded.size()==words.size(),"text surface size");
+    for(unsigned c:words){
+        unsigned r=(c>>11)&31,g=(c>>5)&63,b=c&31;
+        unsigned expected=(c?0xff000000u:0)|(r*255/31)|((g*255/63)<<8)|((b*255/31)<<16);
+        check(expanded[c]==expected,"lossless keyed RGB565 text");
+    }
     // Two nearly identical bitmap glyphs separated by a one-pixel gap.
     // A palette change in a single corner must survive without OCR or reflow.
     const std::vector<uint16_t> strip={

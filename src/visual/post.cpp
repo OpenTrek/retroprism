@@ -222,7 +222,7 @@ void PostProcess::begin(bool selectiveBloom,bool copyBackground){
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D,selected);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA16F,width,height,0,GL_RGBA,GL_FLOAT,nullptr);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
@@ -286,6 +286,7 @@ unsigned PostProcess::finish(unsigned mask,bool preview,bool emitted,int left){
     if(selective){
         glActiveTexture(GL_TEXTURE3);
         glBindTexture(GL_TEXTURE_2D,selected);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
         glGenerateMipmap(GL_TEXTURE_2D);
     }
     uniform(lighting,"scene",0);

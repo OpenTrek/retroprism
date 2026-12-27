@@ -236,12 +236,6 @@ bool Overlay::handle(const SDL_Event &e){
 }
 void Overlay::begin(){
     start=Clock::now();
-    if(previous!=Clock::time_point{}){
-        history[next]=ms(start-previous);
-        next=(next+1)%history.size();
-        count=std::min(count+1,history.size());
-    }
-    previous=start;
     applied=0;
     if(mode!=Full)return;
     if(pending[slot]){
@@ -375,6 +369,13 @@ void Overlay::finish(gl::Canvas &canvas,int width,int height,unsigned calls,unsi
 void Overlay::present(SDL_Window *window){
     auto then=Clock::now();
     SDL_GL_SwapWindow(window);
-    swapMs=ms(Clock::now()-then);
+    auto presented=Clock::now();
+    swapMs=ms(presented-then);
+    if(previous!=Clock::time_point{}){
+        history[next]=ms(presented-previous);
+        next=(next+1)%history.size();
+        count=std::min(count+1,history.size());
+    }
+    previous=presented;
 }
 }

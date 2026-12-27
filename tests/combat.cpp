@@ -37,6 +37,32 @@ int main(){
     auto v=a.local({401,221,0,.1f,0,0,0,0});
     check(std::abs(v.x-1)<1e-5&&std::abs(v.y-2)<1e-5);
     a.pose({});check(!a.visible);
+    // Damaged sheets retain the tagged world transform even after their
+    // vertex count and UVs change. A large station uses very small rows.
+    ShipPose station{{{.01f,0,0,-20},{0,.01f,0,11},{0,0,.00002f,1}}};
+    a.pose(station);
+    check(a.visible);
+    retro::gl::Point hull[]={{380,212,.8f,.5f,0xffffffff,0,0,0},
+                             {381,211,.6f,1,0xffffffff,0,0,0},
+                             {380,213,.7f,.75f,0xffffffff,0,0,0}};
+    retro::gl::HullPose fitted;
+    check(a.hullPose(hull,3,fitted));
+    check(fitted.rows[0][3]==-20 && fitted.rows[1][3]==11 &&
+          std::abs(fitted.rows[2][3]-.6f)<1e-5f && fitted.rows[3][2]==.00002f);
+    hull[2].z=.2f;
+    check(!a.hullPose(hull,3,fitted));
+    station.rows[2][0]=1;station.rows[2][2]=0;
+    a.pose(station);check(!a.visible);
+    // A replacement face can be mirrored. The authored normal defines
+    // the outside, including inside concave parts of the ship.
+    Ship imported;
+    std::vector<catalog::Vertex> skin{{-5,-5,1,0,0,-1,0,0},{5,-5,1,0,0,-1,0,0},{0,5,1,0,0,-1,0,0}};
+    imported.pending.push_back({{0,0,1},1});
+    imported.applySurface(skin,1);
+    check(imported.hits.scars.size()==1&&imported.hits.scars.front().normal.z<0);
+    imported.pending.push_back({{0,0,1},1});
+    imported.applySurface(skin,2);
+    check(imported.hits.scars.size()==1&&imported.hits.scars.front().strength==2);
     a.pose(view);
     std::vector<V3> panels{{-5,-5,1},{5,-5,1},{0,5,1},{-5,-5,-1},{5,-5,-1},{0,5,-1}};
     ImpactEvent event{{1,0,1.3f},1};
