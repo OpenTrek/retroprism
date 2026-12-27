@@ -190,6 +190,23 @@ int main(){
     check(at(693,448)==0xffff0008&&at(114,457)==0xff418152,"faction inks");
     check(at(374,491)==0xffa19c93&&at(459,400)==0xffc5c2c5,"system marker anchors");
     check(at(60,497)!=0xff000000&&at(60,502)==0xff000000,"chart guide width");
+    // A live result changes across both tile seams. The cached partial
+    // repaint must agree with a clean render, including after dismissal.
+    hud::Results results;
+    std::vector<uint16_t> report(800*600);
+    check(!results.matches(report)&&!results.matches({}),"no results without a plate");
+    auto &blank=results.render(report);
+    check(blank.w==1440&&blank.h==1080,"native results viewport");
+    for(int y=55;y<69;++y)for(int x=75;x<88;++x)
+        report[y*800+x]=x<82?0x07e0:0xf800;
+    auto changed=results.render(report);
+    check(changed.pixels[108*1440+140]==0xff00ff00,"live result color");
+    check(changed.pixels==hud::Results{}.render(report).pixels,"results tile boundaries");
+    std::fill(report.begin(),report.end(),0);
+    auto &clean=results.render(report);
+    check(std::all_of(clean.pixels.begin(),clean.pixels.end(),[](auto c){return c==0xff000000;}),
+          "results clear old score");
+
     // A synthetic two-state animation with a transparent margin and pointer.
     hud::TitleTrack track;
     track.top=50;

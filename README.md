@@ -34,7 +34,7 @@ cd retroprism
 ./launch.sh --game dominion-wars --hd-all "/path/to/Dominion Wars.bin"
 ```
 
-The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect and sets hull subdivision to **level 3** for all 14 ships and Deep Space Nine. Your saved profiles stay unchanged.
+The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect and sets hull subdivision to **level 3** for all 15 ships and Deep Space Nine. Your saved profiles stay unchanged.
 
 | From the project folder | Command |
 | --- | --- |
@@ -68,14 +68,14 @@ RetroPrism builds materials from your disc. These comparisons also use [optional
 
 ## Model viewer
 
-Explore **14 planets and moons, 14 ships and Deep Space Nine** without starting a mission. Press <kbd>Tab</kbd> to switch catalogs, drag to rotate and scroll to zoom. In split view, drag the divider to compare both versions. Press <kbd>A</kbd> for a full view.
+Explore **14 planets and moons, 15 ships and Deep Space Nine** without starting a mission. Press <kbd>Tab</kbd> to switch catalogs, drag to rotate and scroll to zoom. In split view, drag the divider to compare both versions. Press <kbd>A</kbd> for a full view.
 
 | Hull and lighting | Progressive damage |
 | :---: | :---: |
 | [![Sabre in the 3D viewer with hull subdivision and indirect lighting controls](docs/images/hull-viewer.webp)](docs/images/hull-viewer.webp) | [![Multiple glowing impacts on the Sabre in the damage viewer](docs/images/damage-viewer.webp)](docs/images/damage-viewer.webp) |
 | <kbd>J</kbd> Hull geometry · <kbd>I</kbd> Lighting | <kbd>X</kbd> Test impacts · <kbd>Z</kbd> Undo a shot |
 
-- **Ships** · Press <kbd>M</kbd> to compare hull geometry and <kbd>W</kbd> to toggle triangle edges. On all 14 ships and Deep Space Nine, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
+- **Ships** · Press <kbd>M</kbd> to compare hull geometry and <kbd>W</kbd> to toggle triangle edges. On all 15 ships and Deep Space Nine, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
 - **Planets** · All 14 worlds support [HD materials](games/dominion-wars/README.md#hd-materials). Press <kbd>H</kbd> to switch to global effects. On Earth or Badland Moon, press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
 - **Damage** · In [damage mode](games/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
 
