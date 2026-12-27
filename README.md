@@ -32,7 +32,7 @@ cd retroprism
 ./launch.sh --game dominion-wars --hd-all "/path/to/Dominion Wars.bin"
 ```
 
-The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect for this session.
+The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect and sets hull subdivision to **level 3** for all 14 ships and Deep Space Nine. Your saved profiles stay unchanged.
 
 | From the project folder | Command |
 | --- | --- |
@@ -49,14 +49,18 @@ With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/
 
 ## Before and after
 
-The viewer keeps the camera fixed so you can compare the same details. Select an image for a closer look.
+Each pair uses the same camera angle. The Sabre and Earth come from the viewer. The Badlands show the same frame from the first mission with only **Badlands HD** toggled. Select an image for a closer look.
 
 | Original game assets | RetroPrism HD |
 | :---: | :---: |
 | [![Sabre with the original hull and engine textures](docs/images/sabre-original.webp)](docs/images/sabre-original.webp) | [![Sabre with a subdivided hull, bright blue warp grilles and red Bussard collectors](docs/images/sabre-hd.webp)](docs/images/sabre-hd.webp) |
-| Sabre · 392 triangles | [Hull subdivision](games/dominion-wars/README.md#sabre-hull) · 6,272 triangles · [Ship lighting](games/dominion-wars/README.md#sabre-lighting) |
+| Sabre · 392 triangles | [Level 2 subdivision](games/dominion-wars/README.md#sabre-hull) · 6,272 triangles · [Ship lighting](games/dominion-wars/README.md#sabre-lighting) |
 | [![Earth with the original low resolution surface](docs/images/earth-original.webp)](docs/images/earth-original.webp) | [![Earth with cloud cover, atmospheric scattering and sunlight on the ocean](docs/images/earth-hd.webp)](docs/images/earth-hd.webp) |
 | Earth · Original surface | [Atmosphere, clouds and ocean reflections](games/dominion-wars/README.md#planet-modules) |
+| [![Original orange cloud layers behind the Sabre in the first mission](docs/images/badlands-original.webp)](docs/images/badlands-original.webp) | [![Plasma columns rising through the clouds around the Sabre](docs/images/badlands-hd.webp)](docs/images/badlands-hd.webp) |
+| Badlands · Original storm | [Badlands HD](games/dominion-wars/README.md#graphics) · Turbulent clouds and plasma columns |
+
+Run `./viewer.sh --badlands` to [compare the storm in motion](games/dominion-wars/README.md#effects-viewer). Turn with **← / →** and fly with **W / S**. The plasma columns stay in place as you approach or pass them.
 
 RetroPrism builds materials from your disc. These comparisons also use [optional 2K color maps](games/dominion-wars/README.md#hd-materials). The private 2K and 4K packs are excluded from the repository.
 
@@ -123,7 +127,7 @@ bash tests/dispatch.sh
 
 The [launcher](games/dispatch.sh) discovers executable `games/<id>/launch.sh` scripts. A profile can add a `viewer.sh` alongside its launcher. Register compiled adapters in [games/profiles.cmake](games/profiles.cmake).
 
-When only one profile is installed, you can omit `--game dominion-wars`. With multiple profiles, select one using `--game ID`. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
+When one stable profile is installed, the shortcuts select it automatically. Use `--game ID` to select an experimental profile or choose between multiple stable profiles. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
 
 [Architecture](docs/architecture.md) · [Renderer tests](docs/architecture.md#graphics-module-tests) · [Dominion Wars source](games/dominion-wars/src/)
 

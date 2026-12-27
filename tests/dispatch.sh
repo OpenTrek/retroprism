@@ -66,3 +66,12 @@ reject "$root/launch.sh" --game unknown
 status=0
 result=$("$root/launch.sh" --game second "my game.bin") || status=$?
 [[ $status == 17 && $result == "$tmp|my game.bin" ]]
+
+# A preview remains discoverable without taking over the default shortcuts.
+touch "$root/games/second/EXPERIMENTAL"
+[[ $("$root/launch.sh" --list) == $'dominion-wars\nsecond' ]]
+[[ $("$root/launch.sh") == "$game/mods" ]]
+[[ $("$root/viewer.sh" --check "two words") == '2|--check|two words' ]]
+status=0
+result=$("$root/launch.sh" --game second "my game.iso") || status=$?
+[[ $status == 17 && $result == "$tmp|my game.iso" ]]

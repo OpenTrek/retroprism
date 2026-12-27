@@ -12,6 +12,15 @@ int main(){
     fs::current_path(dir);
     hull::Profile p;
     check(!p.preview.mask&&!fs::exists(hull::file),"defaults");
+    check(p.saved.forSession(true).level()==3&&p.saved.level()==0&&p.saved.amount[0]==2,
+          "HD session overrides the default only in memory");
+    for(int level=1;level<=3;++level){
+        const hull::Settings saved{5,{level,80,120,90}};
+        auto hd=saved.forSession(true);
+        check(hd.mask==15&&hd.level()==3,"HD session enables all hull effects at level 3");
+        check(hd.amount==std::array<int,4>{3,80,120,90},"HD session retains hull strengths");
+        check(saved.forSession(false)==saved,"normal launch respects the profile");
+    }
     p.preview.adjust(0,1);
     p.preview.adjust(3,-1);
     check(p.preview.level()==3&&p.preview.mask==9&&p.apply(false),"save");

@@ -8,7 +8,7 @@ Dominion Wars is the first adapter. The proposed design separates system service
 
 ## Game entry points
 
-The root shortcuts delegate to [games/dispatch.sh](../games/dispatch.sh). It discovers profiles by executable `games/<id>/launch.sh` files. Discovery requires neither an installed game nor a build. Use `--list` to see the IDs. With one profile the shortcuts select it automatically. With multiple profiles supply `--game ID`. A missing viewer produces an error for that profile.
+The root shortcuts delegate to [games/dispatch.sh](../games/dispatch.sh). It discovers profiles by executable `games/<id>/launch.sh` files. Discovery requires neither an installed game nor a build. Use `--list` to see the IDs. Profiles marked `EXPERIMENTAL` remain listed and selectable. When stable profiles exist, only those are candidates for automatic selection. With multiple candidates supply `--game ID`. A missing viewer produces an error for that profile.
 
 To add a game, follow these steps.
 
