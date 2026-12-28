@@ -21,6 +21,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import signal
 import sys
 
 OK, USAGE, NO_PROFILE, NOT_PREPARED, LAUNCH_FAILED = 0, 2, 3, 4, 5
@@ -147,8 +148,15 @@ def main(argv=None):
     os.execve(str(command['argv'][0]), [str(part) for part in command['argv']], {**os.environ, **command.get('environment', {})})
 
 
+def stop(number, _frame):
+    """Leave by the ordinary route, so half-written work is cleaned up."""
+    raise SystemExit(128 + number)
+
+
 if __name__ == '__main__':
     os.umask(0o077)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     try:
         raise SystemExit(main())
     except Failure as failure:
