@@ -46,6 +46,7 @@ cp /deps/$lib/LICENSE.txt "$out/licenses/python"
 cp /src/runtime/cli.py "$out/runtime/"
 cp /src/$game/{profile.json,runtime.py,prepare.py,runtime.sh,launch.sh,viewer.sh} "$out/$game/"
 cp /src/$game/src/{release.py,fill.py,usa-slots.csv} "$out/$game/src/"
+cp /src/LICENSE "$out/licenses/retroprism"
 cp -r "/src/$game/art" "$out/$game/"; touch "$out/$game/mods/textures/.gitkeep"
 cat > "$out/licenses/README" <<'N'
 The files here are the licences of the software bundled in prebuilt/ and python/.

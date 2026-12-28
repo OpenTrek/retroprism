@@ -159,3 +159,11 @@ When one stable profile is installed, the shortcuts select it automatically. Use
 [Architecture](docs/architecture.md) · [Renderer tests](docs/architecture.md#graphics-module-tests) · [Dominion Wars source](games/dominion-wars/src/)
 
 </details>
+
+## License and legal
+
+RetroPrism's code is free software under the [GNU General Public License, version 3 or later](LICENSE). You may use, study, change and share it under those terms. It comes without warranty.
+
+The license covers what this project created. It does not cover the original games, their files or designs, the screenshots that show them, or the [launcher art](games/dominion-wars/art/README.md) that recreates the original cover. The ship models are fan-made. The license applies to our work on them and gives no rights to the *Star Trek* designs they depict.
+
+This is an unofficial fan project, not affiliated with or endorsed by CBS Studios, Paramount, Simon & Schuster or any other rights holder. *Star Trek* and related marks belong to their respective owners. No game files are included: bring your own disc.
