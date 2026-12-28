@@ -16,6 +16,22 @@ To add a game, follow these steps.
 2. Keep installation, disc checks, mods, game-specific switches and documentation in that profile. Store private builds and settings under a distinct `.local/<id>-<release>/` path. The [Dominion Wars scripts](../games/dominion-wars/) share this setup in `runtime.sh`.
 3. For a compiled adapter, add its build option and directory ID to [games/profiles.cmake](../games/profiles.cmake). Define uniquely named targets and any profile tests in `games/<id>/src/CMakeLists.txt`. The root build provides `RetroPrism::visual` and `RetroPrism::overlay`. Build options control compilation independently of script discovery.
 4. Link the profile guide in the root README. Run `bash tests/dispatch.sh` to check single and multiple profiles without game files or a display.
+5. Add `games/my-game/profile.json` and `games/my-game/runtime.py` so the game also answers the launcher. Run `bash tests/cli.sh`.
+
+## Launcher interface
+
+[runtime/cli.py](../runtime/cli.py) is the entry point for a launcher or any other program. `list`, `status`, `prepare`, `play` and `view` answer with one JSON object per line on stdout; a disc reader, a build and the game itself write to stderr, so the two streams never mix. Exit codes separate a malformed request, an unknown profile, a game that is not prepared, a missing disc image, an unsupported release, a missing dependency and a failed step. A caller never passes environment variables or paths inside the installation: it names a game, its options and its disc image.
+
+`RETROPRISM_HOME` moves every installation out of `.local/`, and `RETROPRISM_RUNTIME` points at prepared binaries. The shell shortcuts honour `RETROPRISM_HOME` as well, so a developer and a launcher share one installation.
+
+A profile answers the CLI with two files beside its scripts.
+
+- `profile.json` holds only facts: the release it supports, the file extensions of its disc image, its options and the commands and libraries it needs.
+- `runtime.py` holds the logic: `status`, `prepare`, `play` and `view`. `status` reports what is installed, whether the profile kept the release executable and what is missing. `prepare` reports its progress through `context.stage`. `play` and `view` return the command to run, so starting a game stays with the profile's own entry points.
+
+## Adapter templates
+
+[games/dominion-wars/src/link.py](../games/dominion-wars/src/link.py) assembles the adapter from [usa-slots.csv](../games/dominion-wars/src/usa-slots.csv), the committed import table of the release, and leaves every byte that belongs to the game as zero. [fill.py](../games/dominion-wars/src/fill.py) completes that template on the owner's machine once the executable's SHA-256 matches, so a build can be shared while the release cannot. `prepare` keeps the executable inside the installation, and a later adapter is rebuilt without the disc.
 
 ## Design references
 
