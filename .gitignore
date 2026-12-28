@@ -18,3 +18,8 @@ __pycache__/
 **/diffuse-2k.png
 **/clouds-4k.png
 **/clouds-2k.png
+
+# Prepared games hold files from the player's disc, wherever they were put.
+/dominion-wars-usa/
+/star-trek-legacy-usa/
+/RetroPrism/
