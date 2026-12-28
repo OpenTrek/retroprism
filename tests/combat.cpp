@@ -2,6 +2,7 @@
 #include "material.hpp"
 #include "emitters.hpp"
 #include "hull-frame.h"
+#include "legacy-damage.hpp"
 #include <stdexcept>
 
 static void check(bool ok){
@@ -65,6 +66,10 @@ int main(){
     check(a.hullPose(hull,3,fitted));
     check(fitted.rows[0][3]==-20 && fitted.rows[1][3]==11 &&
           std::abs(fitted.rows[2][3]-.6f)<1e-5f && fitted.rows[3][2]==.00002f);
+    for(auto &v:hull)v.color=0xff804020;
+    check(a.hullPose(hull,3,fitted)&&std::abs(fitted.tint[0]-128/255.f)<1e-6f&&std::abs(fitted.tint[2]-32/255.f)<1e-6f);
+    hull[1].color=0xff101010;
+    check(a.hullPose(hull,3,fitted)&&fitted.tint[0]==a.litHull&&fitted.tint[1]==a.litHull&&fitted.tint[2]==a.litHull);
     hull[2].z=.2f;
     check(!a.hullPose(hull,3,fitted));
     station.rows[2][0]=1;station.rows[2][2]=0;
@@ -142,4 +147,35 @@ int main(){
     check(hd::emitters(36,1,140,54,image.data())==hd::Lamps{});
     image[170+112*256]=0xffffa8e0u;
     check(hd::emitters(45,0,170,112,image.data())==hd::Lamps{});
+    // A damaged section marks the replacement hull, and only that section.
+    {
+        catalog::Model clean,broken,surface;
+        clean.images={{8,8,std::vector<uint32_t>(64,0xff808080)}};
+        clean.names={"vts00"};
+        broken.images={{8,8,std::vector<uint32_t>(64,0xff2020e0)}};
+        broken.names={"vts20"};
+        std::vector<catalog::Vertex> face{{0,0,0,0,0,1,0,0},{1,0,0,0,0,1,1,0},{0,1,0,0,0,1,0,1}};
+        broken.parts={{0,face,2}};
+        surface.parts={{0,face,0}};
+        clean.parts={{0,face,2}};
+        legacy::SectionDamage sections;
+        sections.match(surface);
+        sections.add(clean,clean,0);
+        sections.add(clean,broken,2);
+        retro::gl::Point drawn[3]{};
+        drawn[1].u=drawn[2].v=1;
+        auto key=retro::Mods::keyOf(broken.images[0].pixels,8,8);
+        legacy::SectionDamage::Stages stages{};
+        sections.read("another texture",drawn,3,stages);
+        check(stages==legacy::SectionDamage::Stages{});
+        sections.read(key,drawn,3,stages);
+        check(stages==legacy::SectionDamage::Stages{0,0,2,0});
+        auto covered=[&](legacy::SectionDamage::Stages at){
+            size_t count=0;
+            for(uint32_t voxel:sections.voxels(at))count+=(voxel>>24)>200;
+            return count;
+        };
+        check(!covered({})&&!covered({2,0,0,0}));
+        check(covered(stages)>100);
+    }
 }
