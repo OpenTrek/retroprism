@@ -149,12 +149,27 @@ def main(argv=None):
 
 
 def stop(number, _frame):
-    """Leave by the ordinary route, so half-written work is cleaned up."""
+    """Take the whole job down, then leave by the ordinary route.
+
+    A preparation runs a disc reader, a linker and a compiler. Ending only this
+    process would leave those writing into a directory nobody is waiting for, so
+    the group goes first; the cleanup then runs as it would after any failure.
+    """
+    signal.signal(number, signal.SIG_IGN)
+    try:
+        os.killpg(os.getpgrp(), number)
+    except (OSError, AttributeError):
+        pass
     raise SystemExit(128 + number)
 
 
 if __name__ == '__main__':
     os.umask(0o077)
+    # Children join this group, so stopping the work stops all of it.
+    try:
+        os.setpgrp()
+    except (OSError, AttributeError):
+        pass
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
