@@ -5,6 +5,7 @@
 #include "artwork.hpp"
 #include "pause.hpp"
 #include "plates.hpp"
+#include "devpanel.hpp"
 #include <stdexcept>
 #include <unistd.h>
 
@@ -352,4 +353,22 @@ int main(){
     check(placed.w==32&&placed.h==32&&placed.pixels[12*32+20]>>24==255&&
           !placed.pixels[0]&&!placed.pixels[4*32+4]&&!placed.pixels[24*32+8],
           "ship placed in the thumbnail box");
+    // The development panel only takes input while open, apart from F4.
+    dw::DevPanel panel;
+    Input jump{};
+    auto key=[&](SDL_Keycode code,Uint32 type=SDL_KEYDOWN){
+        SDL_Event e{};
+        e.type=type;
+        e.key.keysym.sym=code;
+        e.key.keysym.scancode=SDL_GetScancodeFromKey(code);
+        return panel.handle(nullptr,e,jump);
+    };
+    check(!key(SDLK_RETURN)&&!key(SDLK_UP)&&!panel.open(),"closed panel passes keys");
+    panel.current(1,3);
+    check(key(SDLK_F4)&&key(SDLK_F4,SDL_KEYUP)&&panel.open(),"F4 opens the panel");
+    check(key(SDLK_DOWN)&&!jump.type&&key(SDLK_RETURN)&&!panel.open(),"choose a mission");
+    check(jump.type==DevJump&&jump.key==1&&jump.x==4,"jump from the current mission");
+    check(key(SDLK_RETURN,SDL_KEYUP)&&!key(SDLK_RETURN,SDL_KEYUP),"release follows its press");
+    key(SDLK_F4);
+    check(!key(SDLK_F12)&&key(SDLK_ESCAPE)&&!panel.open(),"quit passes, Escape closes");
 }
