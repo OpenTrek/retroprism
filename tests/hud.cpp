@@ -3,7 +3,10 @@
 #include "type.hpp"
 #include "chart.hpp"
 #include "artwork.hpp"
+#include "pause.hpp"
+#include "plates.hpp"
 #include <stdexcept>
+#include <unistd.h>
 
 static void check(bool test,const char *what){
     if(!test)throw std::runtime_error(what);
@@ -237,4 +240,116 @@ int main(){
     bool shortFrame=false;
     try{track.add({0});}catch(const std::runtime_error &){shortFrame=true;}
     check(shortFrame,"truncated animation");
+
+    // A synthetic dialog kit: three distinct corner pieces and one window.
+    using Kit=hud::Dialogs;
+    auto piece=[](unsigned seed){
+        Kit::Piece p(Kit::width*Kit::height);
+        for(size_t i=0;i<p.size();++i)p[i]=uint16_t(seed+i*37%8191);
+        return p;
+    };
+    const auto left=piece(0x2000),right=piece(0x6000),base=piece(0xa000);
+    Kit kit;
+    kit.set(left,right,base);
+    std::vector<uint16_t> scene(800*600,0x0841);
+    auto stamp=[&](std::vector<uint16_t> &to,const Kit::Piece &p,int x,int y){
+        for(int row=0;row<Kit::height;++row)
+            std::copy_n(p.begin()+row*Kit::width,Kit::width,to.begin()+(y+row)*800+x);
+    };
+    auto fill=[](std::vector<uint16_t> &to,int x,int y,int w,int h,uint16_t color){
+        for(int row=y;row<y+h;++row)std::fill_n(to.begin()+row*800+x,w,color);
+    };
+    auto window=[&](int x,int y,int w,int h){
+        auto out=scene;
+        fill(out,x,y,w,h,0x0001);
+        stamp(out,left,x,y);stamp(out,right,x+w-Kit::width,y);
+        stamp(out,base,x,y+h-Kit::height);
+        return out;
+    };
+    auto dialog=window(200,69,400,462);
+    auto found=kit.find(dialog);
+    check(found.size()==1&&found[0].x==200&&found[0].y==69&&found[0].w==400&&
+          found[0].h==462,"dialog rectangle");
+    // Side tiles hide all but the last row of the lower corner.
+    fill(dialog,200,499,400,31,0x0001);
+    check(kit.find(dialog).size()==1,"covered lower corner");
+    fill(dialog,240,75,22,22,0xffff);
+    check(kit.find(dialog).size()==1,"pointer over a corner");
+    check(kit.find(scene).empty(),"no dialog");
+    check(!Kit::loading(found)&&Kit::loading(kit.find(window(200,245,400,110))),"loading box");
+
+    hud::PauseHold hold;
+    check(!hold.menu(window(200,69,400,462),found),"menu before any mission");
+    hold.mission();
+    auto first=window(200,69,400,462);
+    check(hold.menu(first,kit.find(first))&&hold.active(),"pause holds the mission");
+    auto second=window(250,200,300,200);
+    check(hold.menu(second,kit.find(second)),"next dialog over the same picture");
+    auto other=second;
+    fill(other,0,0,800,60,0x7bef);
+    check(!hold.menu(other,kit.find(other))&&!hold.active(),"different screen");
+    check(!hold.menu(scene,{}),"menu without a dialog");
+    check(hold.menu(second,kit.find(second)),"same picture returns");
+    auto clipped=second;
+    hold.clip(clipped);
+    check(!clipped[0]&&clipped[200*800+250]==second[200*800+250],"clip to the dialog");
+    hold.mission();
+    check(!hold.active()&&!hold.menu(scene,{})&&!hold.menu(first,kit.find(first)),
+          "a full screen after the mission is not a pause");
+
+    hud::Plates plates;
+    std::vector<uint16_t> stars(800*600,0),rings(800*600,0);
+    fill(stars,0,0,800,100,0x7bef);
+    fill(rings,0,400,800,100,0x7bef);
+    plates.add("stars",stars,{});
+    plates.add("rings",rings,{});
+    check(plates.match(stars)==0&&plates.match(rings)==1,"each picture matches itself");
+    check(plates.match(std::vector<uint16_t>(800*600,0))<0,"black sky matches nothing");
+    auto covered=stars;
+    fill(covered,100,0,500,600,0x0001);
+    check(plates.match(covered)==0,"picture behind a dialog");
+    std::vector<uint32_t> layer;
+    plates.cut(covered,0,{{100,0,500,600}},layer);
+    check(!layer[0]&&!layer[700]&&layer[100]==0xff000008u,"picture pixels are holes");
+    // Black inside the dialog stays opaque where the picture is black too.
+    check(layer[300*800+300]==0xff000008u&&layer[300*800+50]==0,"dialog keeps its pixels");
+
+    // Private device and crew art replaces a bitmap only when it lines up.
+    const auto folder=std::filesystem::temp_directory_path()/
+                      ("retroprism-hud-"+std::to_string(getpid()));
+    std::filesystem::create_directories(folder);
+    auto save=[&](const char *name,int width,int height){
+        std::vector<uint32_t> data(width*height,0x80ff8040u);
+        png_image image{};
+        image.version=PNG_IMAGE_VERSION;
+        image.width=width;image.height=height;image.format=PNG_FORMAT_BGRA;
+        check(png_image_write_to_file(&image,(folder/name).c_str(),0,data.data(),0,nullptr),
+              "write test art");
+    };
+    catalog::Image original{4,3,std::vector<uint32_t>(12)};
+    original.pixels[1*4+1]=original.pixels[1*4+2]=0xffffffffu;
+    save("fits.png",8,6);
+    save("skewed.png",8,8);
+    auto replacement=hud::remaster(folder,"fits",original);
+    check(replacement.w==8&&replacement.h==6&&replacement.pixels[0]==0x80804020u,"premultiplied private art");
+    check(hud::remaster(folder,"skewed",original).pixels.empty(),"mismatched art ignored");
+    check(hud::remaster(folder,"missing",original).pixels.empty(),"missing art");
+    check(hud::remaster({},"fits",original).pixels.empty(),"no art folder");
+    auto small=hud::thumbnail(original,original),large=hud::thumbnail(original,replacement);
+    check(small.w==2&&small.h==2&&large.w==4&&large.h==4,"thumbnail follows the original box");
+    check(small.pixels[0]&&large.pixels[0]&&!small.pixels[3]&&!large.pixels[10]&&
+          large.pixels[0]==large.pixels[1],"same placement at twice the size");
+    std::filesystem::remove_all(folder);
+    // A ship thumbnail takes its placement from the small original. A faint
+    // frame around it does not count.
+    catalog::Image shape{8,8,std::vector<uint32_t>(64)};
+    for(int i=0;i<8;++i)for(int at:{i,56+i,i*8,i*8+7})shape.pixels[at]=0xff080808u;
+    for(int y=2;y<4;++y)for(int x=4;x<6;++x)shape.pixels[y*8+x]=0xffffffffu;
+    catalog::Image whole{4,4,std::vector<uint32_t>(16)},bigger{8,8,std::vector<uint32_t>(64)};
+    whole.pixels[0]=0xffffffffu;
+    for(int at:{0,1,8,9})bigger.pixels[at]=0xffffffffu;
+    auto placed=hud::fitted(shape,whole,bigger);
+    check(placed.w==32&&placed.h==32&&placed.pixels[12*32+20]>>24==255&&
+          !placed.pixels[0]&&!placed.pixels[4*32+4]&&!placed.pixels[24*32+8],
+          "ship placed in the thumbnail box");
 }
