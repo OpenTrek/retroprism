@@ -15,6 +15,7 @@ option(RETROPRISM_TESTS "Build tests (GPU tests require a display)" OFF)
 if(RETROPRISM_TESTS)
   enable_testing()
   add_test(NAME game_dispatch COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/dispatch.sh")
+  add_test(NAME game_cli COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli.sh")
 endif()
 
 include(games/profiles.cmake)
