@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="#play-dominion-wars"><strong>Play</strong></a> &nbsp; ·
+  <a href="#hd-port-progress">Progress</a> &nbsp; ·
   <a href="#before-and-after">Compare</a> &nbsp; ·
   <a href="#model-viewer">Viewer</a> &nbsp; ·
   <a href="#add-a-game"><strong>Add a game</strong></a>
@@ -48,6 +49,28 @@ With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/
 
 > [!NOTE]
 > Use **Esc → Save Game** for a manual save and **Load Game** to resume a [saved game or autosave](games/dominion-wars/README.md#saved-games). We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Multiplayer and video playback are unavailable.
+
+## HD port progress
+
+![HD port progress for Dominion Wars. Combat effect frames 687 of 692; Planets and moons 14 of 15; Ships 15 of 31; Stations, docks and platforms 1 of 12; Space backdrops 0 of 26; Captain portraits 0 of 60](docs/images/hd-progress.svg)
+
+The bars count assets in the USA 1.01 archive that RetroPrism replaces or rebuilds. The categories measure different things, so there is no overall percentage.
+
+<details>
+<summary><strong>What each bar counts</strong></summary>
+
+| Category | HD | Still original |
+| --- | --- | --- |
+| **Combat effect frames** | Explosions, plasma, weapons fire, discharges and shield impacts | 5 shockwave frames |
+| **Planets and moons** | All 14 worlds in the viewer | The shattered planet |
+| **Ships** | 15 classes with HD materials and refined hulls. `--legacy` adds replacement models for the same 15. | 16 classes, including the Keldon, D’deridex and Jem’Hadar Super Carrier |
+| **Stations, docks and platforms** | Deep Space Nine | Starbases, sensor arrays and weapon platforms |
+| **Space backdrops** | None | 26 star fields and distant scenes. Badlands HD is a separate effect. |
+| **Captain portraits** | None | All 60. The interface shows the largest original version. |
+
+The interface has no fixed asset count. The combat HUD, lettering, star chart and pause screen [render in HD](games/dominion-wars/README.md#hd-interface-and-text), and artwork that RetroPrism doesn't recognize keeps its original look. Video playback is unavailable.
+
+</details>
 
 ## Before and after
 
