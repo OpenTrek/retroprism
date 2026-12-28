@@ -53,6 +53,20 @@ vec3 combatSprite(){
         float n=.6*noise3(vec3(q,z))+.4*(1.-abs(2.*noise3(vec3(q*2.3,z+7.))-1.));
         return soft*mix(1.,.35+1.25*n,fine);
     }
+    if(spriteMode==6){ // Shockwaves: round sparks where each bright texel was.
+        vec2 f=fract(p),b=floor(p);
+        vec3 sparks=vec3(0.);
+        for(int j=-1;j<=1;++j)for(int i=-1;i<=1;++i){
+            vec2 cell=b+vec2(i,j);
+            vec3 c=textureLod(image,(cell+.5)/size,0.).rgb;
+            // Each spark sits off the grid and shimmers at its own pace.
+            float seed=fract(sin(dot(mod(cell,size),vec2(12.99,78.23)))*43758.5);
+            vec2 d=f-vec2(i,j)-.5-.34*(vec2(seed,fract(seed*17.3))-.5);
+            float shimmer=.82+.36*sin(spriteTime*(5.+7.*seed)+seed*40.);
+            sparks+=c*shimmer*exp(-dot(d,d)*(5.+9.*seed));
+        }
+        return mix(soft,sparks*1.75+soft*.2,fine);
+    }
     vec3 crisp=spriteFilter(coord,true);
     if(spriteMode==4){ // Discharges: a thin bright arc over its halo.
         float core=smoothstep(.3,.85,peak(crisp));

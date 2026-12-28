@@ -55,7 +55,7 @@ struct Planet {
     }
 };
 // Treatments for small additive sprites, in shader order.
-enum class SpriteKind {None,Explosion,Plasma,Glow,Discharge,Beam};
+enum class SpriteKind {None,Explosion,Plasma,Glow,Discharge,Beam,Shockwave};
 class Canvas {
     Context &ctx;
     unsigned vao = 0, buffer = 0, shader = 0;

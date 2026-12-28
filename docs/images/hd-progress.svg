@@ -1,35 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 406" width="1000" height="406" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
   <title id="t">Dominion Wars HD port progress</title>
-  <desc id="d">Combat effect frames 687 of 692; Planets and moons 14 of 15; Ships 15 of 31; Stations, docks and platforms 1 of 12; Space backdrops 0 of 26; Captain portraits 0 of 60.</desc>
+  <desc id="d">Combat effect frames 692 of 692; Planets and moons 15 of 15; Ships 31 of 31; Stations, docks and platforms 12 of 12; Space backdrops 26 of 26; Captain portraits 60 of 60.</desc>
   <rect width="1000" height="406" rx="12" fill="#0d1830"/>
   <text x="36" y="46" font-size="24" font-weight="600" fill="#fff">Dominion Wars HD port progress</text>
   <text x="36" y="73" font-size="15" fill="#b3bfd4">Original assets with an HD version, by category</text>
-  <g><title>Combat effect frames: 687 of 692</title>
+  <g><title>Combat effect frames: 692 of 692</title>
     <text x="310" y="120" font-size="17" text-anchor="end" fill="#fff">Combat effect frames</text>
     <rect x="330" y="106" width="470" height="18" rx="4" fill="#1d3358"/>
-    <path d="M330 106h462.6a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
-    <text x="820" y="120" font-size="17" font-weight="600" fill="#fff">99%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">687 of 692</tspan></text></g>
-  <g><title>Planets and moons: 14 of 15</title>
+    <path d="M330 106h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="120" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">692 of 692</tspan></text></g>
+  <g><title>Planets and moons: 15 of 15</title>
     <text x="310" y="168" font-size="17" text-anchor="end" fill="#fff">Planets and moons</text>
     <rect x="330" y="154" width="470" height="18" rx="4" fill="#1d3358"/>
-    <path d="M330 154h434.7a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
-    <text x="820" y="168" font-size="17" font-weight="600" fill="#fff">93%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">14 of 15</tspan></text></g>
-  <g><title>Ships: 15 of 31</title>
+    <path d="M330 154h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="168" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">15 of 15</tspan></text></g>
+  <g><title>Ships: 31 of 31</title>
     <text x="310" y="216" font-size="17" text-anchor="end" fill="#fff">Ships</text>
     <rect x="330" y="202" width="470" height="18" rx="4" fill="#1d3358"/>
-    <path d="M330 202h223.4a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
-    <text x="820" y="216" font-size="17" font-weight="600" fill="#fff">48%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">15 of 31</tspan></text></g>
-  <g><title>Stations, docks and platforms: 1 of 12</title>
+    <path d="M330 202h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="216" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">31 of 31</tspan></text></g>
+  <g><title>Stations, docks and platforms: 12 of 12</title>
     <text x="310" y="264" font-size="17" text-anchor="end" fill="#fff">Stations, docks and platforms</text>
     <rect x="330" y="250" width="470" height="18" rx="4" fill="#1d3358"/>
-    <path d="M330 250h35.2a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
-    <text x="820" y="264" font-size="17" font-weight="600" fill="#fff">8%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">1 of 12</tspan></text></g>
-  <g><title>Space backdrops: 0 of 26</title>
+    <path d="M330 250h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="264" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">12 of 12</tspan></text></g>
+  <g><title>Space backdrops: 26 of 26</title>
     <text x="310" y="312" font-size="17" text-anchor="end" fill="#fff">Space backdrops</text>
     <rect x="330" y="298" width="470" height="18" rx="4" fill="#1d3358"/>
-    <text x="820" y="312" font-size="17" font-weight="600" fill="#fff">0%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">0 of 26</tspan></text></g>
-  <g><title>Captain portraits: 0 of 60</title>
+    <path d="M330 298h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="312" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">26 of 26</tspan></text></g>
+  <g><title>Captain portraits: 60 of 60</title>
     <text x="310" y="360" font-size="17" text-anchor="end" fill="#fff">Captain portraits</text>
     <rect x="330" y="346" width="470" height="18" rx="4" fill="#1d3358"/>
-    <text x="820" y="360" font-size="17" font-weight="600" fill="#fff">0%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">0 of 60</tspan></text></g>
+    <path d="M330 346h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H330z" fill="#3987e5"/>
+    <text x="820" y="360" font-size="17" font-weight="600" fill="#fff">100%<tspan dx="10" font-size="15" font-weight="400" fill="#b3bfd4">60 of 60</tspan></text></g>
 </svg>

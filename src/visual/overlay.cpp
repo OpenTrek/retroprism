@@ -1,4 +1,5 @@
 #include "overlay.hpp"
+#include "i18n.hpp"
 #include <cairo.h>
 #define GL_GLEXT_PROTOTYPES
 #include <GL/glcorearb.h>
@@ -14,25 +15,26 @@
 
 namespace retro {
 namespace {
-struct Module {unsigned bit;const char *key,*name,*hint;};
+using i18n::text;
+struct Module {unsigned bit;const char *key;i18n::Id name,hint;};
 constexpr Module modulesList[]={
-    {gl::Detail,"detail","Detalle de textura","Realza las líneas finas del casco."},
-    {gl::Linear,"bilinear","Filtro bilineal","Suaviza los píxeles al ampliar una textura."},
-    {gl::Fill,"fill","Luz de relleno","Aclara las caras con poca iluminación."},
-    {gl::Contrast,"contrast","Contraste","Separa las sombras de las zonas brillantes."},
-    {gl::Saturation,"saturation","Saturación","Intensifica el color de los materiales."},
-    {gl::Metal,"metal","Metal · GGX","Reflejos de luz según el ángulo del casco."},
-    {gl::Normal,"normal-map","Mapa de normales","Genera relieve a partir de la textura."},
-    {gl::FXAA,"fxaa","Antialiasing · FXAA","Suaviza los bordes de alto contraste."},
-    {gl::CAS,"cas","Nitidez · CAS","Ajusta el enfoque al contraste local."},
-    {gl::Bloom,"bloom","Bloom selectivo","Difunde la luz de motores y disparos."},
-    {gl::HDR,"hdr","HDR y mapeo tonal","Comprime las altas luces para la pantalla."},
-    {gl::Light,"dynamic-light","Luz dinámica","Ilumina superficies cerca de destellos."},
-    {gl::AO,"ssao","Oclusión · SSAO","Sombrea las uniones y las cavidades."},
-    {gl::Nebula,"nebula","Badlands HD","Nubes turbulentas y columnas de plasma."},
-    {gl::Shield,"shields","Impactos de escudo HD","Ondas sobre la nave alcanzada. P para probar."},
-    {gl::Sparks,"particles","Efectos de combate HD","Explosiones, plasma, disparos y chispas."},
-    {Overlay::ClassicHUD,"hud-hd-classic","HUD HD Classic","Panel inferior, radar y rueda de comandos."}
+    {gl::Detail,"detail",i18n::Detail,i18n::DetailHint},
+    {gl::Linear,"bilinear",i18n::Bilinear,i18n::BilinearHint},
+    {gl::Fill,"fill",i18n::Fill,i18n::FillHint},
+    {gl::Contrast,"contrast",i18n::Contrast,i18n::ContrastHint},
+    {gl::Saturation,"saturation",i18n::Saturation,i18n::SaturationHint},
+    {gl::Metal,"metal",i18n::Metal,i18n::MetalHint},
+    {gl::Normal,"normal-map",i18n::Normal,i18n::NormalHint},
+    {gl::FXAA,"fxaa",i18n::Fxaa,i18n::FxaaHint},
+    {gl::CAS,"cas",i18n::Cas,i18n::CasHint},
+    {gl::Bloom,"bloom",i18n::Bloom,i18n::BloomHint},
+    {gl::HDR,"hdr",i18n::Hdr,i18n::HdrHint},
+    {gl::Light,"dynamic-light",i18n::Light,i18n::LightHint},
+    {gl::AO,"ssao",i18n::Ssao,i18n::SsaoHint},
+    {gl::Nebula,"nebula",i18n::Nebula,i18n::NebulaHint},
+    {gl::Shield,"shields",i18n::Shields,i18n::ShieldsHint},
+    {gl::Sparks,"particles",i18n::Particles,i18n::ParticlesHint},
+    {Overlay::ClassicHUD,"hud-hd-classic",i18n::Hud,i18n::HudHint}
 };
 constexpr unsigned page=8,graphics=gl::Material|gl::Post;
 static_assert([]{
@@ -146,6 +148,13 @@ struct Overlay::Tile {
         cairo_move_to(cr,right?x-bounds.x_advance:x,y);
         cairo_show_text(cr,str.c_str());
     }
+    // Fixed texts carry their own font size, checked against the layout.
+    void label(int x,int y,i18n::Id id,unsigned c,bool right=false){
+        label(x,y,text(id),i18n::entries[id].size,c,right);
+    }
+    void label(int x,int y,i18n::Id id,const std::string &value,unsigned c,bool right=false){
+        label(x,y,text(id,value),i18n::entries[id].size,c,right);
+    }
     void upload(){
         if(cairo_status(cr)!=CAIRO_STATUS_SUCCESS)throw std::runtime_error(cairo_status_to_string(cairo_status(cr)));
         cairo_surface_flush(surface);
@@ -209,7 +218,7 @@ bool Overlay::handle(const SDL_Event &e){
         Mode target=key==SDLK_F2?Full:Fps;
         mode=mode==target?Hidden:target;
         refresh=sample={};
-        fprintf(stderr,"Telemetría %s\n",mode==Full?"completa":mode==Fps?"FPS":"oculta");
+        fprintf(stderr,"telemetry=%s\n",mode==Full?"full":mode==Fps?"fps":"off");
     }else if(key==SDLK_DOWN)selected=(selected+1)%rows;
     else if(key==SDLK_UP)selected=(selected+rows-1)%rows;
     else if(key==SDLK_LEFT||key==SDLK_RIGHT){
@@ -219,12 +228,12 @@ bool Overlay::handle(const SDL_Event &e){
     }
     else if(key==SDLK_t){
         enabled=(enabled&~all)|((enabled&all)==all?0:all);
-        fprintf(stderr,"Módulos %s\n",(enabled&all)?"todos":"ninguno");
+        fprintf(stderr,"modules=%s\n",(enabled&all)?"all":"none");
     }else if(key==SDLK_p)preview=!preview;
     else if(key==SDLK_RETURN||key==SDLK_KP_ENTER){
         auto &m=modulesList[selected];
         enabled^=m.bit;
-        fprintf(stderr,"%s %s\n",m.name,enabled&m.bit?"activo":"inactivo");
+        fprintf(stderr,"%s=%d\n",m.key,enabled&m.bit?1:0);
     }
     if(before!=enabled&&!settingsPath.empty()){
         saveState=saveModules(settingsPath,enabled)?Saved:Failed;
@@ -261,9 +270,9 @@ void Overlay::drawMenu(){
     if(!menu)menu=std::make_unique<Tile>(474,678);
     auto &t=*menu;
     t.clear(gold);
-    t.label(24,34,"RETROPRISM    /    GRÁFICOS",15,gold);
+    t.label(24,34,i18n::GraphicsHeader,gold);
     t.label(450,34,"F1",15,gold,true);
-    t.label(24,77,modulesList[selected].bit==ClassicHUD?"Interfaz":"Módulos 3D",31,white);
+    t.label(24,77,modulesList[selected].bit==ClassicHUD?i18n::InterfacePage:i18n::ModulesPage,white);
     unsigned first=selected/page*page;
     t.label(450,74,"0"+std::to_string(first/page+1)+" / 0"+std::to_string((rows+page-1)/page),17,muted,true);
     for(unsigned i=first;i<std::min(rows,first+page);++i){
@@ -273,25 +282,26 @@ void Overlay::drawMenu(){
         unsigned shade=on?(applied&m.bit?cyan:gold):muted;
         t.box(16,y,442,46,selected==i?0x24435b:0x102338);
         if(selected==i)t.box(16,y,4,46,gold);
-        t.label(32,y+30,m.name,19,white);
-        t.label(386,y+29,on?(applied&m.bit?"Aplicado":"En espera"):"Apagado",14,shade,true);
+        t.label(32,y+30,m.name,white);
+        t.label(386,y+29,on?(applied&m.bit?i18n::Applied:i18n::Waiting):i18n::Off,shade,true);
         t.box(400,y+14,42,18,shade,.32);
         t.box(on?425:403,y+17,14,12,shade);
     }
     if(modulesList[selected].bit==ClassicHUD){
-        t.label(32,194,"Conserva las posiciones y los colores originales.",16,white);
-        t.label(32,228,"Podés alternar el HUD durante la misión.",16,muted);
+        t.label(32,194,i18n::HudLayout,white);
+        t.label(32,228,i18n::HudToggle,muted);
     }
-    t.label(24,532,modulesList[selected].hint,16,gold);
+    t.label(24,532,modulesList[selected].hint,gold);
     t.box(24,550,426,1,muted,.35);
-    t.label(24,582,"↑ ↓   Elegir       ← →   Página       Enter   Alternar",15,white);
-    t.label(24,617,(enabled&all)==all?"T   Apagar todos":"T   Prender todos",16,cyan);
+    t.label(24,582,i18n::MenuKeys,white);
+    t.label(24,617,(enabled&all)==all?i18n::AllOff:i18n::AllOn,cyan);
     if(enabled&(gl::Light|gl::Shield|gl::Sparks))
-        t.label(450,617,preview?"P   Fin de prueba":"P   Probar impacto",16,preview?gold:cyan,true);
-    t.label(24,651,"F1 / Esc   Cerrar",15,muted);
+        t.label(450,617,preview?i18n::PreviewStop:i18n::PreviewHit,preview?gold:cyan,true);
+    t.label(24,651,i18n::MenuClose,muted);
     if(saveState!=Idle)
-        t.label(184,651,saveState==Saved?"Guardado":"Sin guardar",15,saveState==Saved?cyan:gold);
-    t.label(450,651,std::to_string(__builtin_popcount(enabled&all))+" / "+std::to_string(rows)+" activos",15,muted,true);
+        t.label(184,651,saveState==Saved?i18n::Saved:i18n::Unsaved,saveState==Saved?cyan:gold);
+    t.label(450,651,i18n::ActiveCount,
+            std::to_string(__builtin_popcount(enabled&all))+" / "+std::to_string(rows),muted,true);
     t.upload();
 }
 void Overlay::drawStats(double submit,unsigned calls,unsigned triangles,int width,int height){
@@ -310,7 +320,7 @@ void Overlay::drawStats(double submit,unsigned calls,unsigned triangles,int widt
         t.upload();
         return;
     }
-    t.label(22,34,"RETROPRISM    /    TELEMETRÍA",15,cyan);
+    t.label(22,34,i18n::StatsHeader,cyan);
     t.label(w-22,34,"F2",15,cyan,true);
     t.label(20,86,fps,39,white);
     t.label(135,85,"FPS",18,cyan);
@@ -322,23 +332,23 @@ void Overlay::drawStats(double submit,unsigned calls,unsigned triangles,int widt
         int bar=std::clamp(int(dt*1.74),1,69);
         t.box(386-3*i,172-bar,2,bar,dt>22?gold:cyan);
     }
-    t.label(22,196,"Últimos "+std::to_string(count)+" cuadros",14,muted);
+    t.label(22,196,i18n::LastFrames,std::to_string(count),muted);
     t.label(w-22,196,"P95   "+number(count?sorted[(95*count-1)/100]:-1,"%.2f ms"),14,white,true);
     auto row=[&](int y,const char *title,const std::string &value){
         t.label(22,y,title,16,muted);
         t.label(w-22,y,value,16,white,true);
     };
     t.label(22,234,device.substr(0,34),17,cyan);
-    row(264,"Uso de GPU",number(machine.gpu,"%.0f %%"));
+    row(264,text(i18n::GpuUse),number(machine.gpu,"%.0f %%"));
     row(293,"VRAM",memory(machine.vram,machine.vramTotal));
-    row(322,"CPU del sistema",number(machine.cpu,"%.1f %%"));
+    row(322,text(i18n::CpuUse),number(machine.cpu,"%.1f %%"));
     row(351,"RAM",memory(machine.ram,machine.ramTotal));
     t.box(22,371,368,1,muted,.35);
     t.label(22,401,"OpenGL "+number(version/10.,"%.1f"),17,cyan);
     t.label(w-22,401,std::to_string(width)+" × "+std::to_string(height),17,cyan,true);
-    row(431,"GPU  /  envío CPU",number(gpuMs,"%.2f")+"  /  "+number(submit,"%.2f ms"));
-    row(460,"Presentación",number(swapMs,"%.2f ms"));
-    row(489,"Dibujos  /  triángulos",std::to_string(calls)+"  /  "+std::to_string(triangles));
+    row(431,text(i18n::CpuSubmit),number(gpuMs,"%.2f")+"  /  "+number(submit,"%.2f ms"));
+    row(460,text(i18n::Present),number(swapMs,"%.2f ms"));
+    row(489,text(i18n::Draws),std::to_string(calls)+"  /  "+std::to_string(triangles));
     t.upload();
 }
 void Overlay::finish(gl::Canvas &canvas,int width,int height,unsigned calls,unsigned triangles){

@@ -5,6 +5,7 @@
 #include "artwork.hpp"
 #include "pause.hpp"
 #include "plates.hpp"
+#include "portrait.hpp"
 #include "devpanel.hpp"
 #include <stdexcept>
 #include <unistd.h>
@@ -294,6 +295,26 @@ int main(){
     auto clipped=second;
     hold.clip(clipped);
     check(!clipped[0]&&clipped[200*800+250]==second[200*800+250],"clip to the dialog");
+    // Badlands: the clouds move behind the menu and the combat HUD stays.
+    auto combat=[&](std::vector<uint16_t> picture,uint16_t cloud,uint16_t panel){
+        for(int y=0;y<600;++y)for(int x=0;x<800;++x){
+            if(x>=200&&x<600&&y>=69&&y<531)continue;
+            picture[y*800+x]=y<420?uint16_t(cloud+x%7):x%3?panel:0;
+        }
+        return picture;
+    };
+    hud::PauseHold storm;
+    storm.mission();
+    const auto calm=combat(first,0x1000,0x39e7),moved=combat(first,0x2000,0x39e7);
+    check(storm.menu(calm,kit.find(calm))&&storm.menu(moved,kit.find(moved)),
+          "moving clouds behind a pause");
+    const auto fleet=combat(first,0x2000,0x7000);
+    check(!storm.menu(fleet,kit.find(fleet)),"another screen with a lower panel");
+    hud::PauseHold empty;
+    empty.mission();
+    const auto dark=combat(first,0x1000,0),night=combat(first,0x2000,0);
+    check(empty.menu(dark,kit.find(dark))&&!empty.menu(night,kit.find(night)),
+          "a flat lower half proves nothing");
     hold.mission();
     check(!hold.active()&&!hold.menu(scene,{})&&!hold.menu(first,kit.find(first)),
           "a full screen after the mission is not a pause");
@@ -353,6 +374,24 @@ int main(){
     check(placed.w==32&&placed.h==32&&placed.pixels[12*32+20]>>24==255&&
           !placed.pixels[0]&&!placed.pixels[4*32+4]&&!placed.pixels[24*32+8],
           "ship placed in the thumbnail box");
+    // Captain photographs only gain interpolated pixels: flat areas and the
+    // empty backdrop stay exact, no value leaves the source range and palette
+    // speckles fade while a real outline keeps its position and contrast.
+    catalog::Image photo{24,24,std::vector<uint32_t>(24*24)};
+    for(int y=0;y<24;++y)for(int x=6;x<24;++x)
+        photo.pixels[y*24+x]=x<15?0xff406080u:0xffa0b0c0u;
+    photo.pixels[12*24+10]=0xff446484u;
+    const auto portrait=hud::portrait::enlarge(photo);
+    auto shown=[&](int x,int y){return portrait.pixels[(y*3+1)*portrait.w+x*3+1];};
+    check(portrait.w==72&&portrait.h==72,"portrait size");
+    check(!shown(1,12)&&shown(9,4)==0xff406080u&&shown(20,4)==0xffa0b0c0u,"flat portrait areas");
+    check((shown(10,12)&255)<0x82,"palette speckle softened");
+    check((shown(14,4)&255)<0x88&&(shown(15,4)&255)>0xb8,"portrait outline kept");
+    for(auto c:portrait.pixels){
+        const unsigned alpha=c>>24;
+        check((c&255)<=0xc0&&((c>>8)&255)<=0xb0&&((c>>16)&255)<=0xa0&&(c&255)<=alpha,
+              "portrait stays in range");
+    }
     // The development panel only takes input while open, apart from F4.
     dw::DevPanel panel;
     Input jump{};

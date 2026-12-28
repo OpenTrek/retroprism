@@ -12,7 +12,12 @@ static void check(bool ok){
 int main(){
     for(auto world:catalog::worlds){
         int slot=hd::slotForGroup(world.group);
-        check(slot>=0&&!hd::ship(slot)&&hd::sheets(slot)==1);
+        check(slot>=0&&!hd::ship(slot)&&hd::sheets(slot)==(hd::wreck(slot)?2:1));
+        if(hd::wreck(slot)){
+            // It must not reach the globe replacement.
+            check(!planet::group(hd::keys[slot])&&!planet::group(hd::keys[slot+1]));
+            continue;
+        }
         check(hd::match(hd::keys[slot])==slot&&planet::group(hd::keys[slot])==world.group);
     }
     check(hd::match(planet::keyForGroup(126))==-1);
@@ -24,6 +29,25 @@ int main(){
         }
     }
     check(hd::sheets(hd::Galaxy)==3&&hd::sheets(hd::Galor)==4);
+    check(hd::slotForGroup(63)==hd::Galor&&hd::groups[hd::Galor]==39);
+    // Release only idle packs, the oldest first, and never the preloaded ones.
+    {
+        std::vector<hd::Pack> packs(hd::Count);
+        const unsigned now=100000;
+        for(int i=0;i<=hd::Library::limit;++i){
+            auto &p=packs[hd::Achilles+i];
+            p.size=1;p.used=now;
+        }
+        packs[hd::Earth].size=1;
+        auto oldest=[&](int keep){return hd::Library::oldest(packs.data(),hd::Count,keep,now);};
+        check(oldest(-1)==-1);
+        packs[hd::Galaxy].used=now-hd::Library::idle-1;
+        packs[hd::DS9].used=now-hd::Library::idle-2;
+        check(oldest(-1)==hd::DS9&&oldest(hd::DS9)==hd::Galaxy);
+        packs[hd::Earth].size=packs[hd::Achilles].size=0;
+        check(oldest(-1)==-1);
+        for(auto &p:packs)p.size=0;
+    }
     namespace fs=std::filesystem;
     char dir[]="/tmp/retroprism-material-XXXXXX";
     auto cwd=fs::current_path();
