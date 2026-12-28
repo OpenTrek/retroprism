@@ -6,17 +6,34 @@ RetroPrism targets Linux x86-64 systems with i386 support and x86 games that use
 
 Dominion Wars is the first adapter. The proposed design separates system services, legacy DirectX translation and visual enhancements into libraries. Each game or release supplies a profile and, where necessary, a small code adapter. The current tests cover a single release of one game. A second title must validate each shared component before we can consider it reusable.
 
-## Game entry points
+## Game modules
 
-The root shortcuts delegate to [games/dispatch.sh](../games/dispatch.sh). It discovers profiles by executable `games/<id>/launch.sh` files. Discovery requires neither an installed game nor a build. Use `--list` to see the IDs. Profiles marked `EXPERIMENTAL` remain listed and selectable. When stable profiles exist, only those are candidates for automatic selection. With multiple candidates supply `--game ID`. A missing viewer produces an error for that profile.
+A game is a module: one folder with everything RetroPrism needs to know about it. The engine names no game, and a module can live anywhere. [runtime/registry.py](../runtime/registry.py) is the only code that looks for them, and both the shortcuts and the launcher interface use it.
+
+| Setting | Meaning |
+| --- | --- |
+| `RETROPRISM_GAMES` | Folders to search before `games/`, separated by `:`. Each is a module or a folder of modules. The first module with an id wins. |
+| `RETROPRISM_ENGINE` | The engine folder. The shortcuts and the CLI set it for every module script. A script run directly falls back to `../..`. |
+| `RETROPRISM_GAME_DIRS` | CMake list of modules to compile. The default is every stable module in `games/`. An empty value builds the engine alone. |
+
+A module contains these files.
+
+| File | Purpose |
+| --- | --- |
+| `profile.json` | Facts only. `schema` is the version of this file and `engine` the version of the contract described here. Both are 1. A module that asks for another version is skipped with a message. |
+| `runtime.py` | `status`, `prepare`, `play` and `view` for the launcher. |
+| `launch.sh`, `viewer.sh` | Executable entry points for the shortcuts. The viewer is optional. Both receive the remaining arguments and the caller's working directory. |
+| `src/CMakeLists.txt` | The compiled adapter, if there is one. It links `RetroPrism::visual` and `RetroPrism::overlay`. |
+| `tests/` | Checks that belong to the game. Register them in its CMake file. |
 
 To add a game, follow these steps.
 
-1. Choose a stable directory name such as `my-game`. Add an executable `games/my-game/launch.sh` and, if supported, an executable `viewer.sh` alongside it. Both receive the remaining arguments and the caller's working directory. Resolve profile resources relative to the script and user paths relative to the caller.
-2. Keep installation, disc checks, mods, game-specific switches and documentation in that profile. Store private builds and settings under a distinct `.local/<id>-<release>/` path. The [Dominion Wars scripts](../games/dominion-wars/) share this setup in `runtime.sh`.
-3. For a compiled adapter, add its build option and directory ID to [games/profiles.cmake](../games/profiles.cmake). Define uniquely named targets and any profile tests in `games/<id>/src/CMakeLists.txt`. The root build provides `RetroPrism::visual` and `RetroPrism::overlay`. Build options control compilation independently of script discovery.
-4. Link the profile guide in the root README. Run `bash tests/dispatch.sh` to check single and multiple profiles without game files or a display.
-5. Add `games/my-game/profile.json` and `games/my-game/runtime.py` so the game also answers the launcher. Run `bash tests/cli.sh`.
+1. Create the folder, in `games/` or anywhere else, and choose a stable `id`. Never change `id` or `install` later, because saved games live in the `install` folder.
+2. Keep installation, disc checks, mods, switches, texts and documentation in the module. Resolve its resources relative to the script and user paths relative to the caller. Take engine files from `RETROPRISM_ENGINE`.
+3. Set `experimental` to `true` until the game is ready. It stays listed and selectable, but the shortcuts never pick it by themselves and the default build leaves it out. With several stable games, supply `--game ID`.
+4. Give CMake targets unique names. Shared code for the 32-bit side, such as the PCM mixer, is in [src/host](../src/host/). Never include files from another game.
+5. When an option needs another game, name that game in the option's `requires`. The option is offered only when its module is present, and `context.dependency(id)` returns where that game is installed.
+6. Run `bash tests/dispatch.sh` and `bash tests/cli.sh`. Neither needs a game or a display. [The demo module](../tests/fixtures/demo-game/) is the smallest working example.
 
 ## Launcher interface
 
@@ -81,7 +98,7 @@ Establish a repeatable route with checks for the HUD, radar, clicks and color. E
 Run the full test suite from the repository root with a display and an OpenGL 4.6 GPU. On a 3.3-only system, select the compatible test with `ctest --test-dir build -R modules33 --output-on-failure`.
 
 ```bash
-cmake -S . -B build -DRETROPRISM_DOMINION=ON -DRETROPRISM_TESTS=ON
+cmake -S . -B build -DRETROPRISM_TESTS=ON
 cmake --build build -j4
 ctest --test-dir build --output-on-failure
 ```

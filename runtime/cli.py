@@ -24,10 +24,14 @@ import pathlib
 import signal
 import sys
 
+import registry
+
 OK, USAGE, NO_PROFILE, NOT_PREPARED, LAUNCH_FAILED = 0, 2, 3, 4, 5
 NO_DUMP, WRONG_DUMP, MISSING_DEPENDENCY, DUMP_NEEDED, FAILED = 10, 11, 12, 13, 14
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = registry.ENGINE
+# A module can live anywhere, so its scripts are told where the engine is.
+os.environ['RETROPRISM_ENGINE'] = str(ROOT)
 # Answers go to the caller's stdout; everything a build, a disc reader or a game
 # writes is moved to stderr, so one stream stays pure JSON Lines.
 ANSWERS = os.fdopen(os.dup(1), 'w')
@@ -57,6 +61,11 @@ class Context:
         self.options = options
         self.dump = dump
 
+    def dependency(self, name):
+        """Where another game is installed, or None without its module."""
+        other = registry.modules().get(name)
+        return other and self.home / other['install']
+
     def stage(self, name, progress=None):
         say('stage', name=name, **({} if progress is None else {'progress': round(progress, 4)}))
 
@@ -65,16 +74,6 @@ class Context:
 
     def fail(self, code, message):
         raise Failure(code, message)
-
-
-def profiles():
-    """Every profile in games/, by id, in a stable order."""
-    found = {}
-    for path in sorted((ROOT / 'games').glob('*/profile.json')):
-        profile = json.loads(path.read_text())
-        profile['directory'] = path.parent
-        found[profile['id']] = profile
-    return found
 
 
 def implementation(profile):
@@ -92,14 +91,14 @@ def home():
     return pathlib.Path(os.environ.get('RETROPRISM_HOME', ROOT / '.local')).resolve()
 
 
-def describe(profile):
+def describe(profile, available):
     facts = {key: profile[key] for key in ('id', 'name', 'title', 'series', 'edition', 'experimental', 'viewer', 'dump', 'options')
              if key in profile}
     # Art travels with the profile, so a launcher needs no release of its own for a new game.
     art = {kind: profile['directory'] / path for kind, path in profile.get('art', {}).items()}
     # An option that borrows from another game means nothing without that game.
     facts['options'] = [option for option in facts['options']
-                        if 'requires' not in option or (ROOT / 'games' / option['requires']).is_dir()]
+                        if 'requires' not in option or option['requires'] in available]
     return {**facts, 'art': {kind: str(path) for kind, path in art.items() if path.is_file()}}
 
 
@@ -112,7 +111,7 @@ def selected(profile, chosen):
 
 
 def context(name, chosen=(), dump=None):
-    available = profiles()
+    available = registry.modules()
     if name not in available:
         raise Failure(NO_PROFILE, f'No game profile {name}. Available: {", ".join(available) or "none"}')
     profile = available[name]
@@ -132,7 +131,8 @@ def main(argv=None):
     arguments = parser.parse_args(argv)
 
     if arguments.command == 'list':
-        say('games', games=[describe(profile) for profile in profiles().values()], home=str(home()))
+        available = registry.modules()
+        say('games', games=[describe(profile, available) for profile in available.values()], home=str(home()))
         return OK
     profile, ctx = context(arguments.game, arguments.options, getattr(arguments, 'dump', None))
     module = implementation(profile)

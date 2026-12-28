@@ -2,8 +2,8 @@
 # Build the Dominion Wars adapter template without a disc image and check that
 # it carries no release content, and that filling refuses the wrong input.
 set -eu
-repo=$(cd -- "$(dirname "$0")/.." && pwd)
-src="$repo/games/dominion-wars/src"
+src=$(cd -- "$(dirname "$0")/../src" && pwd)
+engine=${RETROPRISM_ENGINE:-$(cd -- "$src/../../.." && pwd)}
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
@@ -11,7 +11,7 @@ cd "$tmp"
 python3 "$src/link.py" "$src/arity"
 gcc -m32 -c retail.S -o retail.o
 gcc -m32 -std=gnu11 -O1 -msse2 -mfpmath=sse -fno-strict-aliasing -fno-omit-frame-pointer \
-    -mstackrealign -mincoming-stack-boundary=2 -fno-pie -w -I. -I"$src" \
+    -mstackrealign -mincoming-stack-boundary=2 -fno-pie -w -I. -I"$src" -I"$engine/src/host" \
     -isystem /usr/include/x86_64-linux-gnu -c "$src/main.c" -o main.o
 ld -m elf_i386 -o template -dynamic-linker /lib/ld-linux.so.2 -z noexecstack \
  --section-start=.dwtext=0x401000 --section-start=.dwconst=0x4b7000 --section-start=.dwstate=0x4ba000 \

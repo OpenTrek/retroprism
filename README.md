@@ -136,7 +136,7 @@ DW_STATS=full ./launch.sh --game dominion-wars --hd-all
 | --- | --- |
 | **Suggest a game** | [Open a game proposal](https://github.com/OpenTrek/retroprism/issues/new?template=game-proposal.md) with the title, release and a first scene to test. |
 | **Help test a release** | [Find an existing issue](https://github.com/OpenTrek/retroprism/issues) and share your Linux distribution, GPU, driver and steps to reproduce the result. |
-| **Build an adapter** | Follow the [game profile guide](docs/architecture.md#game-entry-points) and use [Dominion Wars](games/dominion-wars/) as a working example. Start by getting the main menu to load reliably. |
+| **Build an adapter** | Follow the [game profile guide](docs/architecture.md#game-modules) and use [Dominion Wars](games/dominion-wars/) as a working example. Start by getting the main menu to load reliably. |
 
 Keep disc images, game binaries, extracted textures and private builds out of issues and pull requests.
 
@@ -146,13 +146,13 @@ Keep disc images, game binaries, extracted textures and private builds out of is
 The [shared visual library](src/visual/) builds independently of ARM Engine. Install CMake 3.22+, a C++17 compiler and development packages for SDL2, OpenGL, libpng and OpenSSL.
 
 ```bash
-cmake -S . -B build-visual -DRETROPRISM_DOMINION=OFF
+cmake -S . -B build-visual -DRETROPRISM_GAME_DIRS=
 cmake --build build-visual --target retro_visual
 bash tests/dispatch.sh
 ./launch.sh --list
 ```
 
-The [launcher](games/dispatch.sh) discovers executable `games/<id>/launch.sh` scripts. A profile can add a `viewer.sh` alongside its launcher. Register compiled adapters in [games/profiles.cmake](games/profiles.cmake).
+Each game is a [module](docs/architecture.md#game-modules): a folder with a `profile.json`, its scripts and its adapter. RetroPrism finds modules in `games/` and in any folder listed in `RETROPRISM_GAMES`, so a new game needs no change to the engine.
 
 When one stable profile is installed, the shortcuts select it automatically. Use `--game ID` to select an experimental profile or choose between multiple stable profiles. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
 

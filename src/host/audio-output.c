@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <errno.h>
 #ifndef RP_AUDIO_TITLE
-#define RP_AUDIO_TITLE "Dominion Wars"
+#define RP_AUDIO_TITLE "RetroPrism"
 #endif
 int main(void){
     SDL_SetHint(SDL_HINT_APP_NAME,RP_AUDIO_TITLE);

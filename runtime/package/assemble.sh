@@ -12,9 +12,10 @@ install -m755 build/dominion.template "$pre/dominion.template"
 
 # Graphics. libGL is present on every desktop; libOpenGL is not.
 cmake -S /src -B /tmp/graphics -DCMAKE_BUILD_TYPE=Release -DOpenGL_GL_PREFERENCE=LEGACY \
+    -DRETROPRISM_GAME_DIRS="/src/$game" \
     -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" >/dev/null
 cmake --build /tmp/graphics --target renderer model-viewer -j6
-gcc -std=gnu11 -O2 "/src/$game/src/audio-output.c" -o "$pre/bin/audio-output" -lSDL2
+gcc -std=gnu11 -O2 -DRP_AUDIO_TITLE='"Dominion Wars"' /src/src/host/audio-output.c -o "$pre/bin/audio-output" -lSDL2
 install -m755 /tmp/graphics/{renderer,model-viewer} /deps/ffmpeg "$(command -v unshield)" "$pre/bin/"
 strip "$pre"/bin/*
 
@@ -43,7 +44,7 @@ lib=python/lib/python3.12
 tar -C /deps --exclude='__pycache__' --exclude=python/{include,share} --exclude='python/lib/'{tcl,tk,itcl,thread}'*' --exclude=python/lib/pkgconfig \
     --exclude=$lib/{test,idlelib,tkinter,ensurepip,lib2to3} --exclude="$lib/site-packages/pip*" -cf - python | tar -C "$out" -xf -
 cp /deps/$lib/LICENSE.txt "$out/licenses/python"
-cp /src/runtime/cli.py "$out/runtime/"
+cp /src/runtime/{cli,registry}.py "$out/runtime/"
 cp /src/$game/{profile.json,runtime.py,prepare.py,runtime.sh,launch.sh,viewer.sh} "$out/$game/"
 cp /src/$game/src/{release.py,fill.py,usa-slots.csv} "$out/$game/src/"
 cp /src/LICENSE "$out/licenses/retroprism"
