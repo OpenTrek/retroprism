@@ -31,7 +31,7 @@ constexpr Module modulesList[]={
     {gl::AO,"ssao","Oclusión · SSAO","Sombrea las uniones y las cavidades."},
     {gl::Nebula,"nebula","Badlands HD","Nubes turbulentas y columnas de plasma."},
     {gl::Shield,"shields","Impactos de escudo HD","Ondas sobre la nave alcanzada. P para probar."},
-    {gl::Sparks,"particles","Partículas GPU","Chispas en destellos de combate."},
+    {gl::Sparks,"particles","Efectos de combate HD","Explosiones, plasma, disparos y chispas."},
     {Overlay::ClassicHUD,"hud-hd-classic","HUD HD Classic","Panel inferior, radar y rueda de comandos."}
 };
 constexpr unsigned page=8,graphics=gl::Material|gl::Post;

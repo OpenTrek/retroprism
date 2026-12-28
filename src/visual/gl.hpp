@@ -54,6 +54,8 @@ struct Planet {
         return count/3*((orbit&512)?3*n*n/2:1);
     }
 };
+// Treatments for small additive sprites, in shader order.
+enum class SpriteKind {None,Explosion,Plasma,Glow,Discharge,Beam};
 class Canvas {
     Context &ctx;
     unsigned vao = 0, buffer = 0, shader = 0;
@@ -69,7 +71,7 @@ class Canvas {
     int impactCount,impactFrame,impactBasis,impactData,impactFx,combatScale;
     int damageMask,damageField,damageTime;
     int hdMask,hdUnits[4],shipLevels,shipTime,shipStyle,shipLamps;
-    int gasMode,gasTime;
+    int gasMode,gasTime,spriteMode,spriteTime;
     int planetMask,planetKind,planetRadius,sunAngle,planetTime;
   public:
     enum class Mode { Scene, Viewer, Patches };
@@ -89,6 +91,7 @@ class Canvas {
     void clearImpacts();
     void damage(unsigned field,unsigned mask,float seconds);
     void gasLayer(int layer,float seconds);
+    void sprite(SpriteKind kind,float seconds);
     void shipLights(const std::array<float,4> &levels,float seconds,int group=55,unsigned lamps=0);
     const Context &context()const{return ctx;}
     void globe(const Planet &planet,unsigned texture,unsigned flags,float seconds);

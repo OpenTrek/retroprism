@@ -73,6 +73,8 @@ void main(){
     vec2 px=1./vec2(textureSize(scene,0)),uv=gl_FragCoord.xy*px;
     vec3 c=max(texture(scene,uv).rgb,vec3(0.));
     float z=texture(depthMap,uv).r;
+    // The black backing of flat markers writes depth but reflects no light.
+    float lit=smoothstep(.004,.04,max(c.r,max(c.g,c.b)));
     if(nebula && z>.993)c=mix(c,volume(c,uv),smoothstep(.993,.999,z));
     if(ao && z<1.)c*=occlusion(uv,px,z);
     if(bloom){
@@ -87,13 +89,13 @@ void main(){
     }
     if(dynamicLight && z<.9999){
         vec3 incident=textureLod(lightMap,uv,5.).rgb+textureLod(lightMap,uv,6.).rgb;
-        c+=incident*(.5+c)*1.1*(1.-smoothstep(.994,.9999,z));
+        c+=lit*incident*(.5+c)*1.1*(1.-smoothstep(.994,.9999,z));
     }
     if(hit.w<1.){
         float r=length(gl_FragCoord.xy-hit.xy);
         float fade=1.-hit.w;
         if(dynamicLight && z<.9999)
-            c+=vec3(1.,.48,.15)*exp(-r/90.)*fade;
+            c+=lit*vec3(1.,.48,.15)*exp(-r/90.)*fade;
         float contactZ=hit.z<0.?texture(depthMap,hit.xy*px).r:hit.z;
         if(shield && z<1. && abs(contactZ-z)<max(.0001,.45*(1.-contactZ))){
             float wave=r-240.*hit.w;
@@ -145,23 +147,41 @@ void main(){
 constexpr char burst[]=R"(
 uniform vec4 hit;
 uniform vec2 extent;
-out float energy;
+flat out vec2 heading;
+flat out float energy;
+flat out float width;
+float random(float n){return fract(sin(n*29.7)*43758.5);}
 void main(){
-    float id=float(gl_VertexID);
-    float a=id*2.399963;
-    float speed=65.+fract(sin(id*29.)*43758.)*260.;
-    float t=hit.w;
-    vec2 p=hit.xy+vec2(cos(a),sin(a))*speed*t*(1.-.37*t);
-    energy=(1.-t)*(.4+.6*fract(id*.618));
+    float id=float(gl_VertexID),t=hit.w;
+    // Bursts shrink with the distance of the struck surface.
+    float scale=hit.z<0.?1.:clamp(pow((1.-hit.z)/.1,.6),.2,1.15);
+    float a=id*2.399963+.9*random(id+3.);
+    vec2 dir=vec2(cos(a),sin(a));
+    float r=random(id),speed=(35.+300.*r*r)*scale;
+    float life=.35+.65*random(id+11.),age=t/life;
+    vec2 p=hit.xy+dir*speed*t*(1.-.37*t);
+    energy=age<1.?(1.-age)*(1.-age)*(.45+.55*random(id+7.)):0.;
+    heading=dir*vec2(1.,-1.);
+    // The point sprite encloses a streak along the velocity.
+    float size=clamp((5.+speed*.085*(1.-.6*age))*mix(.5,1.,scale),3.,40.);
+    width=clamp(.9+.7*scale,1.,1.7)/size;
     gl_Position=vec4(2.*p/extent-1.,0.,1.);
-    gl_PointSize=2.+5.*energy;
+    gl_PointSize=energy>0.?size:0.;
 })";
 constexpr char spark[]=R"(
-in float energy;
+flat in vec2 heading;
+flat in float energy;
+flat in float width;
 out vec4 color;
 void main(){
-    float radius=length(gl_PointCoord-.5);
-    color=vec4(vec3(1.,.52,.14)*energy*(1.-smoothstep(.05,.5,radius)),1.);
+    vec2 q=gl_PointCoord-.5;
+    float along=dot(q,heading),across=dot(q,vec2(-heading.y,heading.x));
+    float tail=smoothstep(-.5,.36,along)*(1.-smoothstep(.36,.5,along));
+    float line=exp(-across*across/(width*width));
+    // Sparks cool from white through orange to dark red.
+    vec3 heat=mix(vec3(.75,.12,.02),vec3(1.,.5,.12),smoothstep(.02,.3,energy));
+    heat=mix(heat,vec3(1.,.93,.72),smoothstep(.3,.8,energy)*tail);
+    color=vec4(heat*line*tail*tail*min(1.,energy*2.6),1.);
 })";
 
 void check(){

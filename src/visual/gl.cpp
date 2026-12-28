@@ -8,6 +8,7 @@
 #include "ship-shader.hpp"
 #include "damage-shader.hpp"
 #include "hull-shader.hpp"
+#include "sprite-shader.hpp"
 #define GL_GLEXT_PROTOTYPES
 #include <GL/glcorearb.h>
 #include <stdexcept>
@@ -218,7 +219,7 @@ uniform bool additive;
 layout(location=0) out vec4 result;
 layout(location=1) out vec4 emission;
 
-)")+planetFragment+materialFragment+orbitFragment+shipFragment+(!patches?damageFragment:"")+(patches?"":hullFragment)+R"(
+)")+planetFragment+materialFragment+orbitFragment+shipFragment+(!patches?damageFragment:"")+(patches?"":hullFragment)+spriteFragment+R"(
 // Reconstruct view-space triangles from reciprocal W. The old protocol has
 // no tangent frame, so derive one per fragment from position and UV gradients.
 vec3 surface(vec3 rgb,vec3 albedo){
@@ -343,6 +344,7 @@ void main(){
     vec4 t = textured ? sampleColor() : vec4(1);
     if((hdMask&1)!=0&&planetMask!=128)t.rgb=texture(hdColor,coord).rgb;
     if(gasMode!=0)t.rgb=shadeGas(t.rgb);
+    if(spriteMode!=0)t=vec4(combatSprite(),1.);
     if(t.a == 0) discard;
     if ((effects & 2) != 0 && t.a < .5) discard;
     if ((effects & 1) != 0 && textured) {
@@ -411,6 +413,8 @@ void main(){
     hullFactors=glGetUniformLocation(shader,"hullFactors");
     gasMode=glGetUniformLocation(shader,"gasMode");
     gasTime=glGetUniformLocation(shader,"gasTime");
+    spriteMode=glGetUniformLocation(shader,"spriteMode");
+    spriteTime=glGetUniformLocation(shader,"spriteTime");
     shipLamps=glGetUniformLocation(shader,"shipLamps");
     shipStyle=glGetUniformLocation(shader,"shipStyle");
     shipLevels=glGetUniformLocation(shader,"shipLights");
@@ -555,6 +559,10 @@ void Canvas::hull(const HullMesh &mesh,const HullPose &pose,const std::array<flo
 void Canvas::gasLayer(int layer,float seconds){
     glUniform1i(gasMode,layer);
     glUniform1f(gasTime,seconds);
+}
+void Canvas::sprite(SpriteKind kind,float seconds){
+    glUniform1i(spriteMode,int(kind));
+    glUniform1f(spriteTime,seconds);
 }
 void Canvas::shipLights(const std::array<float,4> &levels,float seconds,int group,unsigned lamps){
     glUniform1i(shipStyle,group);
