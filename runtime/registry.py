@@ -1,9 +1,12 @@
 """Find game modules. This is the only place that knows where they live.
 
-A module is a folder with a profile.json. RETROPRISM_GAMES lists folders to
-search first, separated by ":"; each one is a module or a folder of modules.
-Then come games/ inside the engine, where a package puts them, and a checkout
-of retroprism-games beside it. When two modules share an id, the first wins.
+A module is a folder with a profile.json. The first of these that has a game
+decides which copy of it is used:
+
+  1. RETROPRISM_GAMES, folders separated by ":". Each is a module or a folder of modules.
+  2. A checkout of retroprism-games beside the engine.
+  3. The newest of the one that came with the engine, in games/, and the one
+     downloaded to .modules/ in RETROPRISM_HOME.
 
 Run directly, it prints "id<TAB>experimental<TAB>directory" for shell scripts.
 """
@@ -16,17 +19,26 @@ import sys
 ENGINE = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = 1      # The shape of profile.json.
 CONTRACT = 1    # What the engine offers a module: entry points, build and paths.
-FACTS = ('name', 'edition', 'install', 'experimental', 'viewer', 'dump', 'options')
+FACTS = ('name', 'edition', 'install', 'experimental', 'viewer', 'dump', 'options', 'about')
 
 
-def folders():
-    chosen = [pathlib.Path(part) for part in os.environ.get('RETROPRISM_GAMES', '').split(os.pathsep) if part]
-    for folder in [*chosen, ENGINE / 'games', ENGINE.parent / 'retroprism-games']:
-        folder = folder.expanduser().resolve()
-        if (folder / 'profile.json').is_file():
-            yield folder
-        else:
-            yield from sorted(path.parent for path in folder.glob('*/profile.json'))
+def home():
+    return pathlib.Path(os.environ.get('RETROPRISM_HOME') or ENGINE / '.local').resolve()
+
+
+def downloads():
+    return home() / '.modules'
+
+
+def version(profile):
+    return tuple(int(part) for part in profile['version'].split('.'))
+
+
+def identify(profile):
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', str(profile.get('id'))):
+        raise ValueError(f"has an invalid id {profile.get('id')!r}")
+    if not re.fullmatch(r'\d{1,6}\.\d{1,6}\.\d{1,6}', str(profile.get('version'))):
+        raise ValueError(f"has an invalid version {profile.get('version')!r}")
 
 
 def load(folder):
@@ -36,8 +48,7 @@ def load(folder):
     for key, supported in (('schema', SCHEMA), ('engine', CONTRACT)):
         if profile.get(key) != supported:
             raise ValueError(f'needs {key} {profile.get(key)}, and this engine supports {supported}')
-    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', str(profile.get('id'))):
-        raise ValueError(f"has an invalid id {profile.get('id')!r}")
+    identify(profile)
     if missing := [key for key in FACTS if key not in profile]:
         raise ValueError('has no ' + ', '.join(missing))
     # Saves live there, so a module may only name a folder inside the home.
@@ -46,16 +57,44 @@ def load(folder):
     return {**profile, 'directory': folder}
 
 
-def modules():
-    """Every usable module by id, in a stable order. A broken one is only skipped."""
-    found = {}
-    for folder in folders():
+def _inside(folder, source):
+    """The usable modules of one folder by id. A broken one is only skipped."""
+    folder = folder.expanduser().resolve()
+    if (folder / 'profile.json').is_file():
+        found = [folder]
+    else:
+        found = sorted(path.parent for path in folder.glob('*/profile.json') if not path.parent.name.startswith('.'))
+    modules = {}
+    for path in found:
         try:
-            profile = load(folder)
+            profile = {**load(path), 'source': source}
         except (OSError, ValueError) as error:
-            print(f'Skipped {folder}: {error}', file=sys.stderr)
+            print(f'Skipped {path}: {error}', file=sys.stderr)
             continue
-        found.setdefault(profile['id'], profile)
+        modules.setdefault(profile['id'], profile)
+    return modules
+
+
+def _delivered():
+    """What came with the engine or was downloaded, whichever is newer."""
+    modules = _inside(ENGINE / 'games', 'bundled')
+    for name, profile in _inside(downloads(), 'downloaded').items():
+        if name not in modules or version(profile) > version(modules[name]):
+            modules[name] = profile
+    return modules
+
+
+def newest(name):
+    return _delivered().get(name)
+
+
+def modules():
+    """Every usable module by id, in a stable order."""
+    chosen = [pathlib.Path(part) for part in os.environ.get('RETROPRISM_GAMES', '').split(os.pathsep) if part]
+    found = {}
+    for here in [*(_inside(path, 'local') for path in [*chosen, ENGINE.parent / 'retroprism-games']), _delivered()]:
+        for name, profile in here.items():
+            found.setdefault(name, profile)
     return dict(sorted(found.items()))
 
 

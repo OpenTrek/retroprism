@@ -6,6 +6,12 @@
   cli.py play    --game ID [--option ID]...
   cli.py view    --game ID [--option ID]...
 
+  cli.py catalog [--refresh]     the games that can be added
+  cli.py install --game ID       add one, or bring it up to date
+  cli.py remove  --game ID       take it away, and keep its saved games
+
+Only catalog --refresh and install use the network.
+
 Each answer is one JSON object per line on stdout. Anything a game or a build
 writes stays on stderr, so a caller can read progress while the work runs.
 
@@ -15,6 +21,8 @@ Exit codes
   3   no such game profile      12  a dependency is missing
   4   the game is not prepared  13  the disc is needed to update this install
   5   the game failed to start  14  the work failed
+  15  no connection             16  the download was refused
+  17  the game is running
 """
 import argparse
 import importlib.util
@@ -24,10 +32,12 @@ import pathlib
 import signal
 import sys
 
+import catalog
 import registry
 
 OK, USAGE, NO_PROFILE, NOT_PREPARED, LAUNCH_FAILED = 0, 2, 3, 4, 5
 NO_DUMP, WRONG_DUMP, MISSING_DEPENDENCY, DUMP_NEEDED, FAILED = 10, 11, 12, 13, 14
+UNAVAILABLE, REFUSED, IN_USE = 15, 16, 17
 
 ROOT = registry.ENGINE
 # A module can live anywhere, so its scripts are told where the engine is.
@@ -87,19 +97,15 @@ def implementation(profile):
     return module
 
 
-def home():
-    return pathlib.Path(os.environ.get('RETROPRISM_HOME', ROOT / '.local')).resolve()
-
-
 def describe(profile, available):
-    facts = {key: profile[key] for key in ('id', 'name', 'title', 'series', 'edition', 'experimental', 'viewer', 'dump', 'options')
-             if key in profile}
+    facts = {key: profile[key] for key in ('id', 'version', 'source', 'name', 'title', 'series', 'edition', 'experimental', 'viewer',
+                                         'about', 'dump', 'options', 'translations') if key in profile}
     # Art travels with the profile, so a launcher needs no release of its own for a new game.
     art = {kind: profile['directory'] / path for kind, path in profile.get('art', {}).items()}
     # An option that borrows from another game means nothing without that game.
     facts['options'] = [option for option in facts['options']
                         if 'requires' not in option or option['requires'] in available]
-    return {**facts, 'art': {kind: str(path) for kind, path in art.items() if path.is_file()}}
+    return {**facts, 'directory': str(profile['directory']), 'art': {kind: str(path) for kind, path in art.items() if path.is_file()}}
 
 
 def selected(profile, chosen):
@@ -115,7 +121,36 @@ def context(name, chosen=(), dump=None):
     if name not in available:
         raise Failure(NO_PROFILE, f'No game profile {name}. Available: {", ".join(available) or "none"}')
     profile = available[name]
-    return profile, Context(profile, home(), selected(profile, chosen), dump)
+    return profile, Context(profile, registry.home(), selected(profile, chosen), dump)
+
+
+def change(arguments):
+    """Look at the catalog, or change which games are here."""
+    try:
+        if arguments.command == 'catalog':
+            if arguments.refresh:
+                catalog.refresh()
+            say('catalog', **catalog.games())
+            return OK
+        if arguments.command == 'install':
+            changed = catalog.install(arguments.game, lambda name, progress=None: say(
+                'stage', name=name, **({} if progress is None else {'progress': round(progress, 4)})))
+            say('installed', id=arguments.game, changed=changed)
+            return OK
+        catalog.remove(arguments.game)
+        say('removed', id=arguments.game)
+        return OK
+    except KeyError:
+        raise Failure(NO_PROFILE, f'{arguments.game} is not in the catalog' if arguments.command == 'install'
+                      else f'{arguments.game} was not downloaded, so it cannot be removed') from None
+    except catalog.Unavailable as error:
+        raise Failure(UNAVAILABLE, str(error)) from None
+    except catalog.Refused as error:
+        raise Failure(REFUSED, str(error)) from None
+    except catalog.InUse as error:
+        raise Failure(IN_USE, str(error)) from None
+    except OSError as error:
+        raise Failure(FAILED, f'The games folder could not be changed: {error}') from None
 
 
 def main(argv=None):
@@ -128,13 +163,19 @@ def main(argv=None):
         command.add_argument('--option', action='append', default=[], dest='options')
         if name == 'prepare':
             command.add_argument('--dump', type=pathlib.Path)
+    commands.add_parser('catalog').add_argument('--refresh', action='store_true')
+    for name in ('install', 'remove'):
+        commands.add_parser(name).add_argument('--game', required=True)
     arguments = parser.parse_args(argv)
 
     if arguments.command == 'list':
         available = registry.modules()
-        say('games', games=[describe(profile, available) for profile in available.values()], home=str(home()))
+        say('games', games=[describe(profile, available) for profile in available.values()], home=str(registry.home()))
         return OK
+    if arguments.command in ('catalog', 'install', 'remove'):
+        return change(arguments)
     profile, ctx = context(arguments.game, arguments.options, getattr(arguments, 'dump', None))
+    catalog.hold(profile)
     module = implementation(profile)
     if arguments.command == 'status':
         say('status', id=profile['id'], home=str(ctx.install), **module.status(ctx))

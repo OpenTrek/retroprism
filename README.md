@@ -153,7 +153,7 @@ bash tests/dispatch.sh
 ./launch.sh --list
 ```
 
-Each game is a [module](docs/architecture.md#game-modules): a folder with a `profile.json`, its scripts and its adapter. They live in [retroprism-games](https://github.com/OpenTrek/retroprism-games), one folder each. RetroPrism finds a checkout of it beside this one, and any folder listed in `RETROPRISM_GAMES`, so a new game needs no change to the engine.
+Each game is a [module](docs/architecture.md#game-modules): a folder with a `profile.json`, its scripts and its adapter. They live in [retroprism-games](https://github.com/OpenTrek/retroprism-games), one folder each. RetroPrism finds a checkout of it beside this one, and any folder listed in `RETROPRISM_GAMES`, so a new game needs no change to the engine. [Packaged games](docs/architecture.md#catalog-and-downloads) can also be added one by one, without a checkout or a compiler.
 
 When one stable profile is installed, the shortcuts select it automatically. Use `--game ID` to select an experimental profile or choose between multiple stable profiles. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
 

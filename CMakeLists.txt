@@ -22,6 +22,7 @@ if(RETROPRISM_TESTS)
   enable_testing()
   add_test(NAME game_dispatch COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/dispatch.sh")
   add_test(NAME game_cli COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli.sh")
+  add_test(NAME game_catalog COMMAND python3 -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog.py")
 endif()
 
 # Game modules to compile: folders with a profile.json and src/CMakeLists.txt.

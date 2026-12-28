@@ -65,7 +65,8 @@ bad older 's/"schema": 1/"schema": 0/'
 bad escape 's/"demo-game-test"/"..\/outside"/'
 bad broken 's/{/[/'
 bad partial '/"edition"/d'
+bad unnumbered '/"version"/d'
 expect 0 cli list
-[[ $(grep -c '^Skipped ' "$tmp/err") == 5 ]]
+[[ $(grep -cF "Skipped $tmp/" "$tmp/err") == 6 ]]
 grep -q '"demo-game"' "$tmp/out"; if grep -q 'bad-game' "$tmp/out"; then exit 1; fi
 echo 'Game CLI OK'
