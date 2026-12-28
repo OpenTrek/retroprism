@@ -1,0 +1,23 @@
+# Built on an older system on purpose: the result runs on glibc 2.35 and later.
+FROM docker.io/library/ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc-multilib cmake pkg-config curl ca-certificates xz-utils patchelf python3 unshield \
+    libcairo2-dev libpng-dev libssl-dev libboost-dev libgl-dev libopengl-dev libglx-dev libegl-dev \
+    libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev libxkbcommon-dev \
+    libwayland-dev wayland-protocols libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev \
+    libx11-6:i386 libc6:i386 libgcc-s1:i386 && rm -rf /var/lib/apt/lists/*
+WORKDIR /deps
+# SDL opens X11, Wayland and the sound servers of the player's own system.
+RUN curl -sfLo sdl.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz \
+ && echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  sdl.tar.gz" | sha256sum -c && tar xf sdl.tar.gz \
+ && cmake -S SDL2-2.32.10 -B sdl -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib/x86_64-linux-gnu -DSDL_STATIC=OFF -DSDL_TEST=OFF \
+ && cmake --build sdl -j6 && cmake --install sdl
+# Only what the game's music needs: Bink audio in, PCM out.
+RUN curl -sfLo ffmpeg.tar.xz https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz \
+ && echo "733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1  ffmpeg.tar.xz" | sha256sum -c && tar xf ffmpeg.tar.xz && cd ffmpeg-7.1.1 \
+ && ./configure --disable-everything --disable-autodetect --disable-network --disable-doc --disable-ffplay --disable-ffprobe --disable-x86asm --enable-small \
+    --enable-demuxer=bink --enable-decoder=bink,binkaudio_dct,binkaudio_rdft --enable-encoder=pcm_s16le --enable-muxer=pcm_s16le \
+    --enable-protocol=pipe --enable-filter=aresample,aformat,anull && make -j6 && cp ffmpeg COPYING.LGPLv2.1 /deps/
+RUN curl -sfLo python.tar.gz https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz \
+ && echo "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad  python.tar.gz" | sha256sum -c && tar xf python.tar.gz

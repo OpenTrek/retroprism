@@ -97,6 +97,9 @@ def describe(profile):
              if key in profile}
     # Art travels with the profile, so a launcher needs no release of its own for a new game.
     art = {kind: profile['directory'] / path for kind, path in profile.get('art', {}).items()}
+    # An option that borrows from another game means nothing without that game.
+    facts['options'] = [option for option in facts['options']
+                        if 'requires' not in option or (ROOT / 'games' / option['requires']).is_dir()]
     return {**facts, 'art': {kind: str(path) for kind, path in art.items() if path.is_file()}}
 
 

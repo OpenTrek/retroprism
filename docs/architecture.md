@@ -33,6 +33,10 @@ A profile answers the CLI with two files beside its scripts.
 
 [games/dominion-wars/src/link.py](../games/dominion-wars/src/link.py) assembles the adapter from [usa-slots.csv](../games/dominion-wars/src/usa-slots.csv), the committed import table of the release, and leaves every byte that belongs to the game as zero. [fill.py](../games/dominion-wars/src/fill.py) completes that template on the owner's machine once the executable's SHA-256 matches, so a build can be shared while the release cannot. `prepare` keeps the executable inside the installation, and a later adapter is rebuilt without the disc.
 
+## Linux package
+
+`runtime/package/build.sh OUTPUT` builds what a launcher ships so that nobody needs a compiler: the empty adapter template, the graphics programs, a small Bink audio decoder, `unshield`, Python and the 32-bit libraries. It needs podman or docker, runs on Ubuntu 22.04 for glibc 2.35 and later, and never sees a disc. The C library, the display, the graphics driver and fontconfig stay the player's own. With a `prebuilt/` folder beside `games/`, the profile completes the template instead of compiling and links to the packaged programs on every start. Only Dominion Wars is packaged so far.
+
 ## Design references
 
 | Source | Design choice | Rationale |
