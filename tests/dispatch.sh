@@ -27,6 +27,7 @@ touch "$run/rs/bolts/ds9blt.blt"
 cat > "$run/dominion" <<'STUB'
 #!/bin/bash
 printf '%s\n' "$DW_MODS"
+if [[ -n ${SHOW_LANG:-} ]]; then printf '%s\n' "${RETROPRISM_LANG:-}"; fi
 if [[ ${DW_HD_ALL:-0} == 1 ]]; then
     printf '%s\n' "$DW_HUD_HD|$DW_COMBAT_DAMAGE"
 fi
@@ -45,6 +46,10 @@ hd=$(DW_HUD_HD=0 DW_COMBAT_DAMAGE=0 "$root/launch.sh" --game dominion-wars --hd-
 $game/mods
 1|1" ]]
 [[ $("$root/launch.sh") == "$game/mods" ]]
+[[ $(SHOW_LANG=1 RETROPRISM_LANG=en "$root/launch.sh" --lang es --sabre) == "$game/sabre-test
+es" ]]
+reject "$root/launch.sh" --lang
+reject "$root/launch.sh" --lang fr
 [[ $("$game/test-sabre.sh") == "$game/sabre-test" ]]
 [[ $(DW_MODS="$tmp/my pack" "$game/launch.sh") == "$tmp/my pack" ]]
 [[ $("$root/viewer.sh" --check "two words") == '2|--check|two words' ]]

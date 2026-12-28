@@ -35,7 +35,7 @@ cd retroprism
 ./launch.sh --game dominion-wars --hd-all "/path/to/Dominion Wars.bin"
 ```
 
-The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect and sets hull subdivision to **level 3** for all 15 ships and Deep Space Nine. Your saved profiles stay unchanged.
+The launcher checks the BIN and builds a private installation in `.local/`, leaving the disc untouched. **`--hd-all`** enables every available effect and sets hull subdivision to **level 3** for all ships except the Keldon, plus every station. Your saved profiles stay unchanged.
 
 | From the project folder | Command |
 | --- | --- |
@@ -52,21 +52,23 @@ With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/
 
 ## HD port progress
 
-![HD port progress for Dominion Wars. Combat effect frames 687 of 692; Planets and moons 14 of 15; Ships 15 of 31; Stations, docks and platforms 1 of 12; Space backdrops 0 of 26; Captain portraits 0 of 60](docs/images/hd-progress.svg)
+![HD port progress for Dominion Wars. Combat effect frames 692 of 692; Planets and moons 15 of 15; Ships 31 of 31; Stations, docks and platforms 12 of 12; Space backdrops 26 of 26; Captain portraits 60 of 60](docs/images/hd-progress.svg)
 
 The bars count assets in the USA 1.01 archive that RetroPrism replaces or rebuilds. The categories measure different things, so there is no overall percentage.
+
+The repainted color maps are private and not included here. Without them, `--hd-all` enlarges the original ship and planet textures and adds procedural relief. Painted backdrops stay original, while star fields are redrawn in code.
 
 <details>
 <summary><strong>What each bar counts</strong></summary>
 
-| Category | HD | Still original |
+| Category | HD | Limits |
 | --- | --- | --- |
-| **Combat effect frames** | Explosions, plasma, weapons fire, discharges and shield impacts | 5 shockwave frames |
-| **Planets and moons** | All 14 worlds in the viewer | The shattered planet |
-| **Ships** | 15 classes with HD materials and refined hulls. `--legacy` adds replacement models for the same 15. | 16 classes, including the Keldon, D’deridex and Jem’Hadar Super Carrier |
-| **Stations, docks and platforms** | Deep Space Nine | Starbases, sensor arrays and weapon platforms |
-| **Space backdrops** | None | 26 star fields and distant scenes. Badlands HD is a separate effect. |
-| **Captain portraits** | None | All 60. The interface shows the largest original version. |
+| **Combat effect frames** | Explosions, plasma, weapons fire, discharges, shield impacts and shockwaves | Shockwaves have only been checked on a test bench |
+| **Planets and moons** | 14 worlds and the shattered planet | None |
+| **Ships** | 31 classes with HD materials and refined hulls. The Keldon keeps its original geometry. `--legacy` adds replacement models for 18 classes. | The 16 newest classes keep their original textures once damaged |
+| **Stations, docks and platforms** | Deep Space Nine, starbases, docks, sensor arrays and weapon platforms | Only Deep Space Nine has a `--legacy` model |
+| **Space backdrops** | 26 star fields and distant scenes | None |
+| **Captain portraits** | All 60, enlarged 3× with classical filters that keep every feature | The source photos are only 100 × 115 |
 
 The interface has no fixed asset count. The combat HUD, lettering, star chart and pause screen [render in HD](games/dominion-wars/README.md#hd-interface-and-text), and artwork that RetroPrism doesn't recognize keeps its original look. Video playback is unavailable.
 
@@ -91,15 +93,15 @@ RetroPrism builds materials from your disc. These comparisons also use [optional
 
 ## Model viewer
 
-Explore **14 planets and moons, 15 ships and Deep Space Nine** without starting a mission. Press <kbd>Tab</kbd> to switch catalogs, drag to rotate and scroll to zoom. In split view, drag the divider to compare both versions. Press <kbd>A</kbd> for a full view.
+Explore **15 planets and moons, 31 ships and 12 stations and platforms** without starting a mission. Press <kbd>Tab</kbd> to switch catalogs, drag to rotate and scroll to zoom. In split view, drag the divider to compare both versions. Press <kbd>A</kbd> for a full view.
 
 | Hull and lighting | Progressive damage |
 | :---: | :---: |
 | [![Sabre in the 3D viewer with hull subdivision and indirect lighting controls](docs/images/hull-viewer.webp)](docs/images/hull-viewer.webp) | [![Multiple glowing impacts on the Sabre in the damage viewer](docs/images/damage-viewer.webp)](docs/images/damage-viewer.webp) |
 | <kbd>J</kbd> Hull geometry · <kbd>I</kbd> Lighting | <kbd>X</kbd> Test impacts · <kbd>Z</kbd> Undo a shot |
 
-- **Ships** · Press <kbd>M</kbd> to compare hull geometry and <kbd>W</kbd> to toggle triangle edges. On all 15 ships and Deep Space Nine, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
-- **Planets** · All 14 worlds support [HD materials](games/dominion-wars/README.md#hd-materials). Press <kbd>H</kbd> to switch to global effects. On Earth or Badland Moon, press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
+- **Ships** · Press <kbd>M</kbd> to compare hull geometry and <kbd>W</kbd> to toggle triangle edges. On every ship and station, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
+- **Planets** · All 15 worlds support [HD materials](games/dominion-wars/README.md#hd-materials). Press <kbd>H</kbd> to switch to global effects. On Earth or Badland Moon, press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
 - **Damage** · In [damage mode](games/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
 
 [All viewer controls](games/dominion-wars/README.md#model-viewer) · [Fleet profiles](games/dominion-wars/README.md#fleet-profiles) · [Combat damage](games/dominion-wars/README.md#combat-damage)
@@ -113,7 +115,7 @@ Explore **14 planets and moons, 15 ships and Deep Space Nine** without starting 
 | <kbd>F2</kbd> / <kbd>F3</kbd> | Show full telemetry or just the FPS counter. |
 | <kbd>F12</kbd> | Quit the game. |
 
-F1 changes are saved per game during a normal launch. With `--hd-all`, changes last only until you quit.
+F1 changes are saved per game during a normal launch. With `--hd-all`, changes last only until you quit. The panels follow your system language in English or Spanish. Add `--lang en` or `--lang es` to choose one.
 
 <details>
 <summary><strong>See the graphics menu and telemetry in action</strong></summary>
