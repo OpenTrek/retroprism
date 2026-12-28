@@ -2,8 +2,8 @@
 
 A module is a folder with a profile.json. RETROPRISM_GAMES lists folders to
 search first, separated by ":"; each one is a module or a folder of modules.
-The games/ folder beside the engine comes last. When two modules share an id,
-the first one found wins.
+Then come games/ inside the engine, where a package puts them, and a checkout
+of retroprism-games beside it. When two modules share an id, the first wins.
 
 Run directly, it prints "id<TAB>experimental<TAB>directory" for shell scripts.
 """
@@ -21,7 +21,7 @@ FACTS = ('name', 'edition', 'install', 'experimental', 'viewer', 'dump', 'option
 
 def folders():
     chosen = [pathlib.Path(part) for part in os.environ.get('RETROPRISM_GAMES', '').split(os.pathsep) if part]
-    for folder in [*chosen, ENGINE / 'games']:
+    for folder in [*chosen, ENGINE / 'games', ENGINE.parent / 'retroprism-games']:
         folder = folder.expanduser().resolve()
         if (folder / 'profile.json').is_file():
             yield folder

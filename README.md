@@ -21,16 +21,17 @@
   <em>Star Trek: Deep Space Nine – Dominion Wars</em> &nbsp; · &nbsp; First mission &nbsp; · &nbsp; 1920 × 1080 &nbsp; · &nbsp; OpenGL 4.6
 </p>
 
-**Dominion Wars (USA 1.01)** is the first supported game. Its [adapter](games/dominion-wars/src/) runs the original x86 simulation without Wine or Proton and passes the scene to RetroPrism for rendering. [Help bring another game to Linux.](#add-a-game)
+**Dominion Wars (USA 1.01)** is the first supported game. Its [adapter](https://github.com/OpenTrek/retroprism-games/tree/main/dominion-wars/src) runs the original x86 simulation without Wine or Proton and passes the scene to RetroPrism for rendering. [Help bring another game to Linux.](#add-a-game)
 
-**[Star Trek: Legacy (USA 1.0)](games/star-trek-legacy/)** is an experimental second profile. Use `./launch.sh --game star-trek-legacy` to start the original campaign or play a local skirmish on Linux with 3D graphics and audio. The default shortcuts still select Dominion Wars.
+**[Star Trek: Legacy (USA 1.0)](https://github.com/OpenTrek/retroprism-games/tree/main/star-trek-legacy)** is an experimental second profile. Use `./launch.sh --game star-trek-legacy` to start the original campaign or play a local skirmish on Linux with 3D graphics and audio. The default shortcuts still select Dominion Wars.
 
 ## Play Dominion Wars
 
-You'll need **Linux x86-64 with i386 support**, an X11 display, OpenGL 3.3 or later and **your own USA 1.01 disc image**. Install the [build dependencies](games/dominion-wars/README.md#requirements) first, then replace the example BIN path below.
+You'll need **Linux x86-64 with i386 support**, an X11 display, OpenGL 3.3 or later and **your own USA 1.01 disc image**. Install the [build dependencies](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#requirements) first, then replace the example BIN path below.
 
 ```bash
 git clone https://github.com/OpenTrek/retroprism.git
+git clone https://github.com/OpenTrek/retroprism-games.git
 cd retroprism
 ./launch.sh --game dominion-wars --hd-all "/path/to/Dominion Wars.bin"
 ```
@@ -43,12 +44,12 @@ The launcher checks the BIN and builds a private installation in `.local/`, leav
 | Saved settings | `./launch.sh` |
 | 3D model viewer | `./viewer.sh` |
 
-With Badlands HD enabled, [plasma columns drain shields and damage hulls](games/dominion-wars/README.md#combat-damage). Use `DW_PLASMA_DAMAGE=0 ./launch.sh --hd-all` for a visual-only storm.
+With Badlands HD enabled, [plasma columns drain shields and damage hulls](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#combat-damage). Use `DW_PLASMA_DAMAGE=0 ./launch.sh --hd-all` for a visual-only storm.
 
 **First mission** · New Game → Federation Alliance Missions → Fleet Setup → Sabre → Captain → Monique Bilecki → Launch Fleet
 
 > [!NOTE]
-> Use **Esc → Save Game** for a manual save and **Load Game** to resume a [saved game or autosave](games/dominion-wars/README.md#saved-games). We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Multiplayer and video playback are unavailable.
+> Use **Esc → Save Game** for a manual save and **Load Game** to resume a [saved game or autosave](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#saved-games). We tested the first mission on OpenGL 3.3 and 4.6. The full campaign is unverified. Multiplayer and video playback are unavailable.
 
 ## HD port progress
 
@@ -70,7 +71,7 @@ The repainted color maps are private and not included here. Without them, `--hd-
 | **Space backdrops** | 26 star fields and distant scenes | None |
 | **Captain portraits** | All 60, enlarged 3× with classical filters that keep every feature | The source photos are only 100 × 115 |
 
-The interface has no fixed asset count. The combat HUD, lettering, star chart and pause screen [render in HD](games/dominion-wars/README.md#hd-interface-and-text), and artwork that RetroPrism doesn't recognize keeps its original look. Video playback is unavailable.
+The interface has no fixed asset count. The combat HUD, lettering, star chart and pause screen [render in HD](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#hd-interface-and-text), and artwork that RetroPrism doesn't recognize keeps its original look. Video playback is unavailable.
 
 </details>
 
@@ -81,15 +82,15 @@ Each pair uses the same camera angle. The Sabre and Earth come from the viewer. 
 | Original game assets | RetroPrism HD |
 | :---: | :---: |
 | [![Sabre with the original hull and engine textures](docs/images/sabre-original.webp)](docs/images/sabre-original.webp) | [![Sabre with a subdivided hull, bright blue warp grilles and red Bussard collectors](docs/images/sabre-hd.webp)](docs/images/sabre-hd.webp) |
-| Sabre · 392 triangles | [Level 2 subdivision](games/dominion-wars/README.md#sabre-hull) · 6,272 triangles · [Ship lighting](games/dominion-wars/README.md#sabre-lighting) |
+| Sabre · 392 triangles | [Level 2 subdivision](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#sabre-hull) · 6,272 triangles · [Ship lighting](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#sabre-lighting) |
 | [![Earth with the original low resolution surface](docs/images/earth-original.webp)](docs/images/earth-original.webp) | [![Earth with cloud cover, atmospheric scattering and sunlight on the ocean](docs/images/earth-hd.webp)](docs/images/earth-hd.webp) |
-| Earth · Original surface | [Atmosphere, clouds and ocean reflections](games/dominion-wars/README.md#planet-modules) |
+| Earth · Original surface | [Atmosphere, clouds and ocean reflections](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#planet-modules) |
 | [![Original orange cloud layers behind the Sabre in the first mission](docs/images/badlands-original.webp)](docs/images/badlands-original.webp) | [![Plasma columns rising through the clouds around the Sabre](docs/images/badlands-hd.webp)](docs/images/badlands-hd.webp) |
-| Badlands · Original storm | [Badlands HD](games/dominion-wars/README.md#graphics) · Turbulent clouds and plasma columns |
+| Badlands · Original storm | [Badlands HD](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#graphics) · Turbulent clouds and plasma columns |
 
-Run `./viewer.sh --badlands` to [compare the storm in motion](games/dominion-wars/README.md#effects-viewer). Turn with **← / →** and fly with **W / S**. The plasma columns stay in place as you approach or pass them.
+Run `./viewer.sh --badlands` to [compare the storm in motion](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#effects-viewer). Turn with **← / →** and fly with **W / S**. The plasma columns stay in place as you approach or pass them.
 
-RetroPrism builds materials from your disc. These comparisons also use [optional 2K color maps](games/dominion-wars/README.md#hd-materials). The private 2K and 4K packs are excluded from the repository.
+RetroPrism builds materials from your disc. These comparisons also use [optional 2K color maps](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#hd-materials). The private 2K and 4K packs are excluded from the repository.
 
 ## Model viewer
 
@@ -101,16 +102,16 @@ Explore **15 planets and moons, 31 ships and 12 stations and platforms** without
 | <kbd>J</kbd> Hull geometry · <kbd>I</kbd> Lighting | <kbd>X</kbd> Test impacts · <kbd>Z</kbd> Undo a shot |
 
 - **Ships** · Press <kbd>M</kbd> to compare hull geometry and <kbd>W</kbd> to toggle triangle edges. On every ship and station, use <kbd>T</kbd> to toggle all effects on the current panel and <kbd>G</kbd> to save its settings.
-- **Planets** · All 15 worlds support [HD materials](games/dominion-wars/README.md#hd-materials). Press <kbd>H</kbd> to switch to global effects. On Earth or Badland Moon, press <kbd>P</kbd> for [planet effects](games/dominion-wars/README.md#planet-modules).
-- **Damage** · In [damage mode](games/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
+- **Planets** · All 15 worlds support [HD materials](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#hd-materials). Press <kbd>H</kbd> to switch to global effects. On Earth or Badland Moon, press <kbd>P</kbd> for [planet effects](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#planet-modules).
+- **Damage** · In [damage mode](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#fleet-damage), hit the same spot twice. Rotate the ship to see how the crater follows the hull. Press <kbd>D</kbd> to repair it.
 
-[All viewer controls](games/dominion-wars/README.md#model-viewer) · [Fleet profiles](games/dominion-wars/README.md#fleet-profiles) · [Combat damage](games/dominion-wars/README.md#combat-damage)
+[All viewer controls](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#model-viewer) · [Fleet profiles](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#fleet-profiles) · [Combat damage](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#combat-damage)
 
 ## In-game controls
 
 | Key | Action |
 | --- | --- |
-| <kbd>F1</kbd> | Open the [graphics and HUD modules](games/dominion-wars/README.md#graphics). Use the arrow keys to select a module or change pages. |
+| <kbd>F1</kbd> | Open the [graphics and HUD modules](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#graphics). Use the arrow keys to select a module or change pages. |
 | <kbd>Enter</kbd> / <kbd>T</kbd> | Toggle the selected module or all modules while the menu is open. |
 | <kbd>F2</kbd> / <kbd>F3</kbd> | Show full telemetry or just the FPS counter. |
 | <kbd>F12</kbd> | Quit the game. |
@@ -136,7 +137,7 @@ DW_STATS=full ./launch.sh --game dominion-wars --hd-all
 | --- | --- |
 | **Suggest a game** | [Open a game proposal](https://github.com/OpenTrek/retroprism/issues/new?template=game-proposal.md) with the title, release and a first scene to test. |
 | **Help test a release** | [Find an existing issue](https://github.com/OpenTrek/retroprism/issues) and share your Linux distribution, GPU, driver and steps to reproduce the result. |
-| **Build an adapter** | Follow the [game profile guide](docs/architecture.md#game-modules) and use [Dominion Wars](games/dominion-wars/) as a working example. Start by getting the main menu to load reliably. |
+| **Build an adapter** | Follow the [game profile guide](docs/architecture.md#game-modules) and use [Dominion Wars](https://github.com/OpenTrek/retroprism-games/tree/main/dominion-wars) as a working example. Start by getting the main menu to load reliably. |
 
 Keep disc images, game binaries, extracted textures and private builds out of issues and pull requests.
 
@@ -152,11 +153,11 @@ bash tests/dispatch.sh
 ./launch.sh --list
 ```
 
-Each game is a [module](docs/architecture.md#game-modules): a folder with a `profile.json`, its scripts and its adapter. RetroPrism finds modules in `games/` and in any folder listed in `RETROPRISM_GAMES`, so a new game needs no change to the engine.
+Each game is a [module](docs/architecture.md#game-modules): a folder with a `profile.json`, its scripts and its adapter. They live in [retroprism-games](https://github.com/OpenTrek/retroprism-games), one folder each. RetroPrism finds a checkout of it beside this one, and any folder listed in `RETROPRISM_GAMES`, so a new game needs no change to the engine.
 
 When one stable profile is installed, the shortcuts select it automatically. Use `--game ID` to select an experimental profile or choose between multiple stable profiles. Both shortcuts forward the remaining arguments. Use `--` to end shortcut option parsing.
 
-[Architecture](docs/architecture.md) · [Renderer tests](docs/architecture.md#graphics-module-tests) · [Dominion Wars source](games/dominion-wars/src/)
+[Architecture](docs/architecture.md) · [Renderer tests](docs/architecture.md#graphics-module-tests) · [Dominion Wars source](https://github.com/OpenTrek/retroprism-games/tree/main/dominion-wars/src)
 
 </details>
 
@@ -164,6 +165,6 @@ When one stable profile is installed, the shortcuts select it automatically. Use
 
 RetroPrism's code is free software under the [GNU General Public License, version 3 or later](LICENSE). You may use, study, change and share it under those terms. It comes without warranty.
 
-The license covers what this project created. It does not cover the original games, their files or designs, the screenshots that show them, or the [launcher art](games/dominion-wars/art/README.md) that recreates the original cover. The ship models are fan-made. The license applies to our work on them and gives no rights to the *Star Trek* designs they depict.
+The license covers what this project created. It does not cover the original games, their files or designs, the screenshots that show them, or the [launcher art](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/art/README.md) that recreates the original cover. The ship models are fan-made. The license applies to our work on them and gives no rights to the *Star Trek* designs they depict.
 
 This is an unofficial fan project, not affiliated with or endorsed by CBS Studios, Paramount, Simon & Schuster or any other rights holder. *Star Trek* and related marks belong to their respective owners. No game files are included: bring your own disc.

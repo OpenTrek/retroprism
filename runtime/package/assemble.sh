@@ -1,18 +1,19 @@
 #!/bin/bash
-# Runs inside the build container: /src is the repository, /out the package.
+# Runs inside the build container: /src is the engine, /games the games, /out the package.
 set -eu
 out=/out/runtime; pre="$out/prebuilt"; game=games/dominion-wars
+export RETROPRISM_ENGINE=/src
 [[ ! -e "$out" ]] || { echo "$out already exists" >&2; exit 1; }
 mkdir -p "$pre"/{bin,lib,i386} "$out/runtime" "$out/$game"/{src,mods/textures} "$out/licenses"
 
 # The adapter, with every byte of the game left empty.
 mkdir -p /tmp/adapter && cd /tmp/adapter
-bash "/src/$game/src/build.sh" /tmp/adapter --template-only
+bash "/$game/src/build.sh" /tmp/adapter --template-only
 install -m755 build/dominion.template "$pre/dominion.template"
 
 # Graphics. libGL is present on every desktop; libOpenGL is not.
 cmake -S /src -B /tmp/graphics -DCMAKE_BUILD_TYPE=Release -DOpenGL_GL_PREFERENCE=LEGACY \
-    -DRETROPRISM_GAME_DIRS="/src/$game" \
+    -DRETROPRISM_GAME_DIRS="/$game" \
     -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" >/dev/null
 cmake --build /tmp/graphics --target renderer model-viewer -j6
 gcc -std=gnu11 -O2 -DRP_AUDIO_TITLE='"Dominion Wars"' /src/src/host/audio-output.c -o "$pre/bin/audio-output" -lSDL2
@@ -45,14 +46,14 @@ tar -C /deps --exclude='__pycache__' --exclude=python/{include,share} --exclude=
     --exclude=$lib/{test,idlelib,tkinter,ensurepip,lib2to3} --exclude="$lib/site-packages/pip*" -cf - python | tar -C "$out" -xf -
 cp /deps/$lib/LICENSE.txt "$out/licenses/python"
 cp /src/runtime/{cli,registry}.py "$out/runtime/"
-cp /src/$game/{profile.json,runtime.py,prepare.py,runtime.sh,launch.sh,viewer.sh} "$out/$game/"
-cp /src/$game/src/{release.py,fill.py,usa-slots.csv} "$out/$game/src/"
+cp /$game/{profile.json,runtime.py,prepare.py,runtime.sh,launch.sh,viewer.sh} "$out/$game/"
+cp /$game/src/{release.py,fill.py,usa-slots.csv} "$out/$game/src/"
 cp /src/LICENSE "$out/licenses/retroprism"
-cp -r "/src/$game/art" "$out/$game/"; touch "$out/$game/mods/textures/.gitkeep"
+cp -r "/$game/art" "$out/$game/"; touch "$out/$game/mods/textures/.gitkeep"
 cat > "$out/licenses/README" <<'N'
 The files here are the licences of the software bundled in prebuilt/ and python/.
 It was built from the unmodified sources of Ubuntu 22.04, SDL 2.32.10, FFmpeg
 7.1.1 and python-build-standalone 20261215. runtime/package/ in the RetroPrism
 repository rebuilds this package and names each source.
 N
-printf '{"commit": "%s", "adapter": "%s"}\n' "$COMMIT" "$(sha256sum "$pre/dominion.template" | cut -d' ' -f1)" > "$out/version.json"
+printf '{"commit": "%s", "games": "%s", "adapter": "%s"}\n' "$COMMIT" "$GAMES_COMMIT" "$(sha256sum "$pre/dominion.template" | cut -d' ' -f1)" > "$out/version.json"

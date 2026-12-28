@@ -1,3 +1,3 @@
 #!/bin/bash
 set -eu
-exec "$(dirname "$0")/games/dispatch.sh" launch "$@"
+exec "$(dirname "$0")/runtime/dispatch.sh" launch "$@"

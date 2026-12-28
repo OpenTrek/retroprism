@@ -8,8 +8,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 root="$tmp/RetroPrism test"
 mkdir -p "$root/games" "$root/runtime"
 cp "$repo"/{launch,viewer}.sh "$root/"
-cp "$repo/games/dispatch.sh" "$root/games/"
-cp "$repo/runtime/registry.py" "$root/runtime/"
+cp "$repo"/runtime/{dispatch.sh,registry.py} "$root/runtime/"
 cd "$tmp"
 
 reject() {
@@ -71,7 +70,14 @@ sed -i 's/"experimental": false/"experimental": true/' "$two/profile.json"
 answers "$one|$tmp|" "$root/launch.sh"
 answers "$two|$tmp|" "$root/launch.sh" --game two
 
+# A checkout of the games beside the engine needs no setting.
+unset RETROPRISM_GAMES
+game "$tmp/retroprism-games/three" three
+[[ $("$root/launch.sh" --list) == $'one\nthree' ]]
+export RETROPRISM_GAMES="$tmp/other modules"
+[[ $("$root/launch.sh" --list) == $'one\nthree\ntwo' ]]
+
 # Without a launcher a folder is not a playable game.
 chmod -x "$two/launch.sh"
-[[ $("$root/launch.sh" --list) == one ]]
+[[ $("$root/launch.sh" --list) == $'one\nthree' ]]
 echo 'Game dispatch OK'

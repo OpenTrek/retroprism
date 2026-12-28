@@ -10,10 +10,6 @@ __pycache__/
 *.BLT
 *.mis
 *.bmp
-/games/*/mods/textures/*
-!/games/*/mods/textures/.gitkeep
-
-/games/*/mods/materials/
 **/diffuse-4k.png
 **/diffuse-2k.png
 **/clouds-4k.png

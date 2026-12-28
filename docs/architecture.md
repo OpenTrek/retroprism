@@ -8,13 +8,13 @@ Dominion Wars is the first adapter. The proposed design separates system service
 
 ## Game modules
 
-A game is a module: one folder with everything RetroPrism needs to know about it. The engine names no game, and a module can live anywhere. [runtime/registry.py](../runtime/registry.py) is the only code that looks for them, and both the shortcuts and the launcher interface use it.
+A game is a module: one folder with everything RetroPrism needs to know about it. The engine names no game, and a module can live anywhere. Ours share one repository, [retroprism-games](https://github.com/OpenTrek/retroprism-games). [runtime/registry.py](../runtime/registry.py) is the only code that looks for them, and both the shortcuts and the launcher interface use it.
 
 | Setting | Meaning |
 | --- | --- |
-| `RETROPRISM_GAMES` | Folders to search before `games/`, separated by `:`. Each is a module or a folder of modules. The first module with an id wins. |
-| `RETROPRISM_ENGINE` | The engine folder. The shortcuts and the CLI set it for every module script. A script run directly falls back to `../..`. |
-| `RETROPRISM_GAME_DIRS` | CMake list of modules to compile. The default is every stable module in `games/`. An empty value builds the engine alone. |
+| `RETROPRISM_GAMES` | Folders to search first, separated by `:`. After them come `games/` inside the engine, which only a package has, and `../retroprism-games`. Each is a module or a folder of modules. The first module with an id wins. |
+| `RETROPRISM_ENGINE` | The engine folder. The shortcuts and the CLI set it for every module script. In retroprism-games, a script run directly falls back to a checkout of the engine beside that repository. |
+| `RETROPRISM_GAME_DIRS` | CMake list of modules to compile. The default is every stable module the registry finds. An empty value builds the engine alone. |
 
 A module contains these files.
 
@@ -28,7 +28,7 @@ A module contains these files.
 
 To add a game, follow these steps.
 
-1. Create the folder, in `games/` or anywhere else, and choose a stable `id`. Never change `id` or `install` later, because saved games live in the `install` folder.
+1. Create the folder, in retroprism-games or anywhere else, and choose a stable `id`. Never change `id` or `install` later, because saved games live in the `install` folder.
 2. Keep installation, disc checks, mods, switches, texts and documentation in the module. Resolve its resources relative to the script and user paths relative to the caller. Take engine files from `RETROPRISM_ENGINE`.
 3. Set `experimental` to `true` until the game is ready. It stays listed and selectable, but the shortcuts never pick it by themselves and the default build leaves it out. With several stable games, supply `--game ID`.
 4. Give CMake targets unique names. Shared code for the 32-bit side, such as the PCM mixer, is in [src/host](../src/host/). Never include files from another game.
@@ -48,11 +48,11 @@ A profile answers the CLI with two files beside its scripts.
 
 ## Adapter templates
 
-[games/dominion-wars/src/link.py](../games/dominion-wars/src/link.py) assembles the adapter from [usa-slots.csv](../games/dominion-wars/src/usa-slots.csv), the committed import table of the release, and leaves every byte that belongs to the game as zero. [fill.py](../games/dominion-wars/src/fill.py) completes that template on the owner's machine once the executable's SHA-256 matches, so a build can be shared while the release cannot. `prepare` keeps the executable inside the installation, and a later adapter is rebuilt without the disc.
+[dominion-wars/src/link.py](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/src/link.py) assembles the adapter from [usa-slots.csv](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/src/usa-slots.csv), the committed import table of the release, and leaves every byte that belongs to the game as zero. [fill.py](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/src/fill.py) completes that template on the owner's machine once the executable's SHA-256 matches, so a build can be shared while the release cannot. `prepare` keeps the executable inside the installation, and a later adapter is rebuilt without the disc.
 
 ## Linux package
 
-`runtime/package/build.sh OUTPUT` builds what a launcher ships so that nobody needs a compiler: the empty adapter template, the graphics programs, a small Bink audio decoder, `unshield`, Python and the 32-bit libraries. It needs podman or docker, runs on Ubuntu 22.04 for glibc 2.35 and later, and never sees a disc. The C library, the display, the graphics driver and fontconfig stay the player's own. With a `prebuilt/` folder beside `games/`, the profile completes the template instead of compiling and links to the packaged programs on every start. Only Dominion Wars is packaged so far.
+`runtime/package/build.sh OUTPUT [GAMES]` builds what a launcher ships so that nobody needs a compiler: the empty adapter template, the graphics programs, a small Bink audio decoder, `unshield`, Python and the 32-bit libraries. It needs podman or docker, runs on Ubuntu 22.04 for glibc 2.35 and later, and never sees a disc. The C library, the display, the graphics driver and fontconfig stay the player's own. With a `prebuilt/` folder beside `games/`, the profile completes the template instead of compiling and links to the packaged programs on every start. Only Dominion Wars is packaged so far.
 
 ## Design references
 
@@ -78,12 +78,12 @@ The clean build from the BIN and the development build produced identical render
 | Six diagnostic textures, 3.3 | The hull, interface elements and background were distinguishable. The run averaged 58.1 FPS over 360 frames. |
 | Hull only, 4.6 | A yellow 1024 × 1024 PNG replaced the 256 × 256 Sabre texture on both the hull and thumbnail. The run averaged 57.7 FPS over 360 frames. |
 
-All four runs used a hidden window, a dummy audio driver and scripted navigation. The loop limits the frame rate to about 60 FPS. The captures verify resource selection. They do not measure artistic quality or performance in large battles. All four runs recorded the same 130 unique texture keys along this route, excluding the menu and text layer. The [texture inventory](../games/dominion-wars/mission-1-textures.csv) also identifies the first mission moon and cloud layer by matching the decoded RGB555 uploads.
+All four runs used a hidden window, a dummy audio driver and scripted navigation. The loop limits the frame rate to about 60 FPS. The captures verify resource selection. They do not measure artistic quality or performance in large battles. All four runs recorded the same 130 unique texture keys along this route, excluding the menu and text layer. The [texture inventory](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/mission-1-textures.csv) also identifies the first mission moon and cloud layer by matching the decoded RGB555 uploads.
 
 ## Component boundaries
 
 1. **Game adapter.** Move the executable fingerprint, sections, entry point, CD files, state and pointer addresses, camera thresholds and HUD regions into a profile. These details currently span `prepare.py`, `link.py`, `build.sh`, `main.c`, `bridge.h`, `geometry.h`, `renderer.cpp` and `window.h`. Store numbers and paths as data. Reserve per-game functions for logic and transformations.
-2. **Win32 services.** The [USA import inventory](../games/dominion-wars/usa-imports.csv) lists 188 entries. Static analysis found 103 explicit cases in `main.c` and 85 generic responses. Some explicit implementations are partial. A default success response can hide errors. Log each missing call once, define its correct result and add a strict test mode before reuse. The inventory excludes virtual COM methods.
+2. **Win32 services.** The [USA import inventory](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/usa-imports.csv) lists 188 entries. Static analysis found 103 explicit cases in `main.c` and 85 generic responses. Some explicit implementations are partial. A default success response can hide errors. Log each missing call once, define its correct result and add a strict test mode before reuse. The inventory excludes virtual COM methods.
 3. **Graphics translation.** Preserve surface management, formats, transparency keys, state, matrices and draw order. Add protocol versioning, resource sizes and lifetime tracking. Distinguish the world, radar, preview, text and HUD passes. After changing resolution, apply the inverse transform to pointer coordinates and verify selection targets.
 4. **Texture replacement.** Keys combine dimensions with the SHA-256 of normalized RGBA8 data. The renderer substitutes PNGs during GPU upload and leaves the game files untouched. A key can have multiple uses. Targeting only the ship in flight will require the pass and material as well. Hot reload, memory budgets and mixed atlas rules remain open.
 5. **Shaders and overlays.** `RetroPrism::overlay` implements F1, F2 and F3 with Cairo, OpenGL timer queries and Linux hardware sensors. The profile identifies the main view and eligible draws. Seven material controls and nine scene effects run before the HUD. More precise material and impact identification will require game-specific simulation data.
