@@ -26,7 +26,7 @@ To add a game, follow these steps.
 
 A profile answers the CLI with two files beside its scripts.
 
-- `profile.json` holds only facts: the release it supports, the file extensions of its disc image, its options and the commands and libraries it needs.
+- `profile.json` holds only facts: the release it supports, the file extensions of its disc image, its options and the commands and libraries it needs. It also names the title, the series and the art a launcher shows, as files inside the profile. Say where that art comes from in a README beside it.
 - `runtime.py` holds the logic: `status`, `prepare`, `play` and `view`. `status` reports what is installed, whether the profile kept the release executable and what is missing. `prepare` reports its progress through `context.stage`. `play` and `view` return the command to run, so starting a game stays with the profile's own entry points.
 
 ## Adapter templates
