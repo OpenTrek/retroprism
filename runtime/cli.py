@@ -93,7 +93,11 @@ def home():
 
 
 def describe(profile):
-    return {key: profile[key] for key in ('id', 'name', 'edition', 'experimental', 'viewer', 'dump', 'options')}
+    facts = {key: profile[key] for key in ('id', 'name', 'title', 'series', 'edition', 'experimental', 'viewer', 'dump', 'options')
+             if key in profile}
+    # Art travels with the profile, so a launcher needs no release of its own for a new game.
+    art = {kind: profile['directory'] / path for kind, path in profile.get('art', {}).items()}
+    return {**facts, 'art': {kind: str(path) for kind, path in art.items() if path.is_file()}}
 
 
 def selected(profile, chosen):
