@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "engine": 1,
+  "version": "1.0.0",
+  "id": "demo-game",
+  "name": "Demo Game",
+  "edition": "Test 1.0",
+  "install": "demo-game-test",
+  "about": "Says hello and leaves.",
+  "experimental": false,
+  "viewer": false,
+  "dump": {"extensions": [".bin"], "hint": "Any file that says demo."},
+  "options": [
+    {"id": "loud", "default": false, "summary": "Say it louder."},
+    {"id": "borrowed", "default": false, "summary": "Needs a game that is not here.", "requires": "absent-game"}
+  ],
+  "requires": {"commands": [], "libraries": []}
+}

@@ -1,6 +1,4 @@
-#include "visual/i18n.hpp"
-#include <cairo.h>
-#include <cstdio>
+#include "visual/text-fit.hpp"
 
 using namespace retro::i18n;
 static int failures=0;
@@ -25,25 +23,9 @@ int main(){
     check(with(nullptr,nullptr,nullptr,"est_EE")==English,"three letter code is not Spanish");
     check(with(nullptr,nullptr,nullptr,"pt_BR.UTF-8")==English,"other languages use English");
     check(with(nullptr,nullptr,nullptr,nullptr)==English,"default");
-    check(text(Mission,"10",English)=="Mission 10"&&text(Mission,"10",Spanish)=="Misión 10","number in a text");
+    check(text(ActiveCount,"3",English)=="3 active"&&text(ActiveCount,"3",Spanish)=="3 activos","number in a text");
 
-    auto surface=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,8,8);
-    auto cr=cairo_create(surface);
-    cairo_select_font_face(cr,"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD);
-    for(auto &e:entries)for(int lang=0;lang<Languages;++lang){
-        // Longest value each counter can show.
-        auto line=text(e.id,e.id==ActiveCount?"17 / 17":e.id==LastFrames?"120":"10",Lang(lang));
-        check((std::string(e.text[0]).find("{}")==std::string::npos)==
-              (std::string(e.text[lang]).find("{}")==std::string::npos),"number missing in one language");
-        cairo_set_font_size(cr,e.size);
-        cairo_text_extents_t bounds;
-        cairo_text_extents(cr,line.c_str(),&bounds);
-        if(bounds.x_advance>e.room){
-            fprintf(stderr,"%.0f px in %d: %s\n",bounds.x_advance,e.room,line.c_str());
-            ++failures;
-        }
-    }
-    cairo_destroy(cr);
-    cairo_surface_destroy(surface);
+    // Longest value each counter can show.
+    failures+=misfits(entries,[](Id id){return id==ActiveCount?"17 / 17":id==LastFrames?"120":"10";});
     return failures!=0;
 }

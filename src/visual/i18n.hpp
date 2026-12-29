@@ -4,7 +4,8 @@
 #include <iterator>
 #include <string>
 
-// Panel texts in every language. Settings files and logs use stable keys instead.
+// Panel texts in every language. A game keeps its own table of Entry rows.
+// Settings files and logs use stable keys instead.
 namespace retro::i18n {
 enum Lang {English,Spanish,Languages};
 enum Id {
@@ -15,16 +16,15 @@ enum Id {
     GraphicsHeader,InterfacePage,ModulesPage,Applied,Waiting,Off,HudLayout,HudToggle,
     MenuKeys,AllOff,AllOn,PreviewStop,PreviewHit,MenuClose,Saved,Unsaved,ActiveCount,
     StatsHeader,LastFrames,GpuUse,CpuUse,CpuSubmit,Present,Draws,
-    DevHeader,DevTitle,Federation,Dominion,Mission,Current,DevKeys,DevNote,
     Count
 };
 // size is the font size and room the widest line, in pixels, that the layout
 // allows. "{}" stands for a number.
-struct Entry {Id id;int size,room;const char *text[Languages];};
+template<class Key> struct Entry {Key id;int size,room;const char *text[Languages];};
 constexpr int NameSize=19,NameRoom=262,HintSize=16,HintRoom=426;
 #define RETRO_MODULE(id,enName,enHint,esName,esHint) \
     {id,NameSize,NameRoom,{enName,esName}},{id##Hint,HintSize,HintRoom,{enHint,esHint}}
-inline constexpr Entry entries[]={
+inline constexpr Entry<Id> entries[]={
     RETRO_MODULE(Detail,"Texture detail","Sharpens the fine lines of the hull.",
         "Detalle de textura","Realza las líneas finas del casco."),
     RETRO_MODULE(Bilinear,"Bilinear filter","Smooths the pixels of enlarged textures.",
@@ -82,25 +82,19 @@ inline constexpr Entry entries[]={
     {CpuUse,16,200,{"System CPU","CPU del sistema"}},
     {CpuSubmit,16,200,{"GPU  /  CPU submit","GPU  /  envío CPU"}},
     {Present,16,200,{"Present","Presentación"}},
-    {Draws,16,215,{"Draws  /  triangles","Dibujos  /  triángulos"}},
-    {DevHeader,15,430,{"RETROPRISM    /    DEVELOPMENT","RETROPRISM    /    DESARROLLO"}},
-    {DevTitle,27,472,{"Go to a mission","Ir a una misión"}},
-    {Federation,17,230,{"Federation","Federación"}},
-    {Dominion,17,230,{"Dominion","Dominion"}},
-    {Mission,16,150,{"Mission {}","Misión {}"}},
-    {Current,13,66,{"current","actual"}},
-    {DevKeys,14,472,{"↑ ↓ ← →  Select     Enter or click  Go     F4 / Esc  Close","↑ ↓ ← →  Elegir     Enter o clic  Ir     F4 / Esc  Cerrar"}},
-    {DevNote,14,472,{"Empty fleet, 250000 credits and rank 5 captains.","Flota vacía, 250000 créditos y capitanes de rango 5."}}
+    {Draws,16,215,{"Draws  /  triangles","Dibujos  /  triángulos"}}
 };
 #undef RETRO_MODULE
-static_assert(std::size(entries)==Count);
-static_assert([]{
-    for(int i=0;i<Count;++i){
-        if(entries[i].id!=i)return false;
-        for(auto text:entries[i].text)if(!text||!*text)return false;
+// True when every key has its own row, in enum order, in every language.
+template<class Key,size_t N> constexpr bool complete(const Entry<Key> (&table)[N],int count){
+    if(int(N)!=count)return false;
+    for(int i=0;i<count;++i){
+        if(int(table[i].id)!=i)return false;
+        for(auto text:table[i].text)if(!text||!*text)return false;
     }
     return true;
-}(),"Every text needs its own row, in enum order, in both languages");
+}
+static_assert(complete(entries,Count),"Every text needs its own row, in enum order, in both languages");
 
 // Accepts a bare code or a locale name: es, es_AR.UTF-8, en-US.
 inline bool parse(const char *name,Lang &lang){
@@ -127,10 +121,12 @@ inline Lang language(){
     static const Lang lang=detect();
     return lang;
 }
-inline const char *text(Id id,Lang lang=language()){return entries[id].text[lang];}
-inline std::string text(Id id,const std::string &value,Lang lang=language()){
-    std::string out=entries[id].text[lang];
+template<class Key> const char *text(const Entry<Key> &entry,Lang lang=language()){return entry.text[lang];}
+template<class Key> std::string text(const Entry<Key> &entry,const std::string &value,Lang lang=language()){
+    std::string out=entry.text[lang];
     auto at=out.find("{}");
     return at==std::string::npos?out:out.replace(at,2,value);
 }
+inline const char *text(Id id,Lang lang=language()){return text(entries[id],lang);}
+inline std::string text(Id id,const std::string &value,Lang lang=language()){return text(entries[id],value,lang);}
 }
