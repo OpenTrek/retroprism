@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="#play-dominion-wars"><strong>Play</strong></a> &nbsp; ·
+  <a href="https://github.com/OpenTrek/retroprism-launcher"><strong>Launcher</strong></a> &nbsp; ·
   <a href="#hd-port-progress">Progress</a> &nbsp; ·
   <a href="#before-and-after">Compare</a> &nbsp; ·
   <a href="#model-viewer">Viewer</a> &nbsp; ·
@@ -26,6 +27,18 @@
 **[Star Trek: Legacy (USA 1.0)](https://github.com/OpenTrek/retroprism-games/tree/main/star-trek-legacy)** is an experimental second profile. Use `./launch.sh --game star-trek-legacy` to start the original campaign or play a local skirmish on Linux with 3D graphics and audio. The default shortcuts still select Dominion Wars.
 
 ## Play Dominion Wars
+
+### With the launcher
+
+[**RetroPrism Launcher**](https://github.com/OpenTrek/retroprism-launcher) is the easiest way to play. It is a desktop app for Linux, shipped as one AppImage, with no account and no store.
+
+1. [Download the latest preview](https://github.com/OpenTrek/retroprism-launcher/releases) and allow the file to run.
+2. Select **Install from your disc** and choose your `.bin` image (USA 1.01).
+3. When the check finishes, select **Play**.
+
+The AppImage carries the engine and Dominion Wars, so you need no compiler, Python or 32-bit libraries. Each game page offers **Everything in HD**, **OpenGL 3.3** and a **development session** that opens any mission. **Catalog** adds other games as they become available, and you still need your own disc for each. It is a preview, so it can lag behind the code in these repositories. See its [requirements and known limits](https://github.com/OpenTrek/retroprism-launcher#what-you-need).
+
+### From source
 
 You'll need **Linux x86-64 with i386 support**, an X11 display, OpenGL 3.3 or later and **your own USA 1.01 disc image**. Install the [build dependencies](https://github.com/OpenTrek/retroprism-games/blob/main/dominion-wars/README.md#requirements) first, then replace the example BIN path below.
 
@@ -128,6 +141,18 @@ DW_STATS=full ./launch.sh --game dominion-wars --hd-all
 ```
 
 </details>
+
+## How the project is split
+
+The engine, the games and the launcher live in separate repositories, so a new game changes neither the engine nor the launcher.
+
+| Repository | What it holds |
+| --- | --- |
+| [**retroprism**](https://github.com/OpenTrek/retroprism) (this one) | The engine: renderer, shared visual library, launch scripts and the tools that package games |
+| [**retroprism-games**](https://github.com/OpenTrek/retroprism-games) | The games, one folder each with its profile, adapter, mods and tests. Each folder names the engine commit it builds with |
+| [**retroprism-launcher**](https://github.com/OpenTrek/retroprism-launcher) | The desktop app that checks your disc, prepares the game and starts it |
+
+To build from source, clone `retroprism` and `retroprism-games` side by side. Published game packages form a [catalog](docs/architecture.md#catalog-and-downloads) that the launcher reads, so a game can be added or updated without a new launcher release.
 
 ## Add a game
 
